@@ -9,6 +9,9 @@ node_modules/
 dist/
 build/
 
+# 本地文档（不提交到 GitHub）
+docs/
+
 # 编辑器与 IDE 数据
 .codebuddy/
 .idea/
