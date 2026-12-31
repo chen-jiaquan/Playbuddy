@@ -1,0 +1,63 @@
+<view class="page-wrap">
+  <view class="hero">
+    <view class="eyebrow">身份与隐私</view>
+    <view class="title">不设登录墙，身份在后台静默建立</view>
+    <view class="sub">你不需要先注册，才能决定要不要催一笔钱。</view>
+  </view>
+
+  <view class="card">
+    <view class="row between">
+      <text class="eyebrow">当前身份</text>
+      <text class="pill">已静默识别</text>
+    </view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">微信 openid</view>
+        <view class="muted">wx.login 后台获取，无弹窗、无表单</view>
+      </view>
+      <text class="pill grey">本机生效</text>
+    </view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">客户档案与状态</view>
+        <view class="muted">MVP 存本机缓存，不上传原文</view>
+      </view>
+      <text class="pill grey">仅本机</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="eyebrow">按需授权 · 不拦主流程</view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">跨设备同步与订阅</view>
+        <view class="muted">需要时在付款 / 多端场景一键微信授权</view>
+      </view>
+      <text class="pill {{cloudSync ? '' : 'grey'}}" bindtap="toggleSync">{{cloudSync ? '已开启' : '未开启'}}</text>
+    </view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">贡献匿名聚合基准</view>
+        <view class="muted">仅白名单字段 · 滞后 30 天 · n≥20 闸门</view>
+      </view>
+      <switch checked="{{contribute}}" color="#3E6657" bindchange="toggleContribute"/>
+    </view>
+  </view>
+
+  <view class="card soft-card">
+    <view class="eyebrow">隐私边界（不是登录条款）</view>
+    <view class="privacy-list">
+      <view>· 截图只用于一次性解析，不存聊天原文与截图</view>
+      <view>· 不存客户姓名、公司、精确金额、精确日期</view>
+      <view>· 禁止公示欠款人名单与负向风险预警</view>
+      <view>· 绝不读取聊天记录、绝不代发消息</view>
+    </view>
+  </view>
+
+  <view class="card dashed">
+    <view class="eyebrow">待钉口径</view>
+    <view class="sub">档案复利与跨天状态回流要求数据留存。MVP 走本机缓存 + openid；跨设备同步与订阅的边界与留存期限需在数据表规格里定死。</view>
+  </view>
+
+  <button class="btn-ghost" bindtap="goBack">返回</button>
+</view>

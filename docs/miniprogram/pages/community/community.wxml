@@ -1,0 +1,81 @@
+<view class="page-wrap">
+  <view class="hero">
+    <view class="eyebrow">同行圈子 · 原型预览</view>
+    <view class="title">只沉淀方法，不晒个案</view>
+    <view class="sub">把个人的字斟句酌，变成同行的共同惯例。</view>
+  </view>
+
+  <view class="redline">红线：不公示欠款人名单、聊天/发票截图、可反推的风险客户预警</view>
+
+  <view class="cm-tabs">
+    <view class="cm-tab {{tab === item.id ? 'active' : ''}}" wx:for="{{tabs}}" wx:key="id"
+          data-tab="{{item.id}}" bindtap="switchTab">
+      {{item.label}}<text class="gate">{{item.gate}}</text>
+    </view>
+  </view>
+
+  <block wx:if="{{tab === 'rules'}}">
+    <view class="card">
+      <view class="row between"><text class="eyebrow">自述收款规则公示</text><text class="pill">G2 后</text></view>
+      <view class="sub note-head">把「我是不是太计较」变成「原来大家都这么定边界」。</view>
+      <view class="rule-item" wx:for="{{rules}}" wx:key="text">
+        <view class="row between">
+          <text class="rule-text">{{item.text}}</text>
+          <text class="adopt" data-index="{{index}}" bindtap="adoptRule">{{adopted[index] ? '已采用' : '我也采用'}}</text>
+        </view>
+        <view class="muted">{{item.note}} · {{item.n + (adopted[index] ? 1 : 0)}} 人采用</view>
+      </view>
+    </view>
+    <button class="btn-primary" bindtap="openPublish">写我的收款规则</button>
+  </block>
+
+  <block wx:elif="{{tab === 'patterns'}}">
+    <view class="card">
+      <view class="row between"><text class="eyebrow">措辞经验库 · 按卡点</text><text class="pill">G2 后</text></view>
+      <view class="sub note-head">只沉淀可复用句式与接话预案，不含客户、金额与聊天原文。</view>
+    </view>
+    <view class="card" wx:for="{{patterns}}" wx:key="blocker">
+      <view class="row between"><text class="eyebrow">{{item.blocker}}</text><text class="pill">{{item.tone}}</text></view>
+      <view class="pattern-text">{{item.text}}</view>
+      <view class="sub">对方读感：{{item.feel}}</view>
+      <view class="row between foot">
+        <text class="muted">{{item.n}} 人匿名贡献 · {{item.replies}} 条接话预案</text>
+        <text class="adopt">收进我的预案</text>
+      </view>
+    </view>
+    <button class="btn-primary" bindtap="openPublish">贡献一条句式</button>
+  </block>
+
+  <block wx:elif="{{tab === 'benchmark'}}">
+    <view class="locked">
+      <view class="eyebrow">G3 后开放</view>
+      <view class="lk-title">匿名聚合基准</view>
+      <view class="sub">中位回款天数 · 7/14/30 日累计到账率 · 关系保全率</view>
+      <view class="sub">单指标 n≥20 · 两维交叉 n≥30 · 滞后 30 天 · 取整发布</view>
+      <view class="muted">当前样本量不足，发布会构成反推风险</view>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="locked">
+      <view class="eyebrow">G3 后开放</view>
+      <view class="lk-title">正向履约公示</view>
+      <view class="sub">仅展示经客户自愿授权的正向履约记录</view>
+      <view class="sub">荣誉而非羞辱 · 不展示未授权者 · 永不做负向列表</view>
+    </view>
+  </block>
+
+  <view class="card soft-card">
+    <view class="eyebrow">与决策卡的闭环</view>
+    <view class="sub">收藏的句式与接话预案回到决策卡；回款结果经匿名白名单贡献给基准。圈子是护城河，不是冷启动前提。</view>
+  </view>
+
+  <view class="pub-box" wx:if="{{publishing}}">
+    <view class="eyebrow">发布前红线校验</view>
+    <textarea class="pub-input" value="{{pubText}}" bindinput="onPubInput"/>
+    <view class="check-fail" wx:if="{{hits.length > 0}}">未通过 · 命中 {{hits.length}} 项红线：{{hitsText}}</view>
+    <view class="check-pass" wx:else>通过 · 匿名范式，不含可反推信息</view>
+    <button class="btn-ghost" bindtap="rewrite">改成匿名范式</button>
+    <button class="btn-primary" bindtap="submitPub">确认发布</button>
+  </view>
+</view>

@@ -1,0 +1,29 @@
+.hero { margin: 8rpx 4rpx 28rpx; }
+.hero .title { margin: 10rpx 0 12rpx; font-size: 34rpx; }
+.bubble {
+  margin: 20rpx 0; padding: 22rpx 24rpx;
+  background: #E8F3E9; border-radius: 8rpx 20rpx 20rpx 20rpx;
+  font-size: 27rpx; line-height: 1.65; color: #1C2B22;
+}
+.pay-ticket {
+  display: flex; align-items: center; gap: 16rpx;
+  margin: 20rpx 0 12rpx; padding: 20rpx;
+  border: 1rpx solid var(--line); border-radius: 16rpx;
+  background: #FBFAF7;
+}
+.ticket-avatar {
+  width: 60rpx; height: 60rpx; border-radius: 14rpx;
+  background: var(--accent-soft); color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28rpx; font-weight: 600;
+}
+.ticket-main { flex: 1; }
+.ticket-name { font-size: 26rpx; font-weight: 600; }
+.ticket-desc { font-size: 21rpx; color: var(--ink-3); }
+.ticket-amt { font-size: 30rpx; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ticket-note { margin-bottom: 18rpx; }
+.boundary {
+  font-size: 22rpx; color: var(--amber);
+  background: var(--amber-soft); padding: 16rpx 20rpx;
+  border-radius: 12rpx; margin-bottom: 24rpx;
+}

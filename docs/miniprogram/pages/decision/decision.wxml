@@ -1,0 +1,67 @@
+<view class="page-wrap">
+  <view class="hero">
+    <view class="eyebrow">决策卡 · 可解释，可干预</view>
+    <view class="title">{{decision.recommend === 'wait3' ? '建议：再等 3 天' : '建议：现在催'}}</view>
+    <view class="sub">{{decision.reason}}</view>
+  </view>
+
+  <view class="card compare">
+    <view class="eyebrow">同一笔，两种时机的对照</view>
+    <view class="cmp-row">
+      <view class="cmp-col {{decision.recommend === 'now' ? 'picked' : ''}}">
+        <view class="cmp-name">现在发</view>
+        <view class="cmp-num">{{decision.now.range}}</view>
+        <view class="muted">7 日到账区间 · 关系成本 {{decision.now.cost}}</view>
+      </view>
+      <view class="cmp-col {{decision.recommend === 'wait3' ? 'picked' : ''}}">
+        <view class="cmp-name">再等 3 天</view>
+        <view class="cmp-num">{{decision.wait3.range}}</view>
+        <view class="muted">7 日到账区间 · 关系成本 {{decision.wait3.cost}}</view>
+      </view>
+    </view>
+    <view class="muted src">区间来自同档位匿名聚合，非黑箱关系分</view>
+  </view>
+
+  <view class="capital">
+    <text class="pill pill-warn">关系资本</text>
+    <text>{{caseInfo.relationCapital}} · 建议档位不超过「事务重申」</text>
+  </view>
+
+  <view class="section-label">选一档分寸</view>
+  <view class="tone-tabs">
+    <view class="tone-tab {{selectedTone === index ? 'active' : ''}} {{index > caseInfo.toneCap ? 'over' : ''}}"
+          wx:for="{{tones}}" wx:key="id" data-index="{{index}}" bindtap="selectTone">
+      <text>{{item.name}}</text>
+      <text class="tab-cost">{{item.cost}}</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{currentTone}}">
+    <view class="row between">
+      <text class="eyebrow">微信口语文案 · 2–4 行</text>
+      <text class="pill {{currentTone.cost === '4/5' ? 'pill-danger' : ''}}">关系成本 {{currentTone.cost}}</text>
+    </view>
+    <view class="bubble">{{currentTone.text}}</view>
+
+    <view class="block">
+      <view class="eyebrow">对方读感预演</view>
+      <view class="sub">{{currentTone.feel}}</view>
+    </view>
+
+    <view class="block">
+      <view class="eyebrow">接话预案</view>
+      <view class="reply" wx:for="{{currentTone.replies}}" wx:key="q" wx:for-item="r">
+        <view class="rq">{{r.q}}</view>
+        <view class="ra">{{r.a}}</view>
+      </view>
+    </view>
+
+    <view class="over-warn" wx:if="{{selectedTone > caseInfo.toneCap}}">
+      这一档超出该客户关系资本上限，发出后关系损伤风险明显升高。
+    </view>
+  </view>
+
+  <button class="btn-primary" bindtap="goDeliver">复制文案 + 收款单一起发</button>
+  <button class="btn-ghost mt" bindtap="hold">先别催，记一笔</button>
+  <view class="muted bottom-note">绝不自动发送 · 措辞只进剪贴板，由你亲自发出</view>
+</view>

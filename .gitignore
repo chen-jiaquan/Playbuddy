@@ -1,0 +1,17 @@
+# 本地密钥与证书（禁止提交）
+.env
+.env.*
+!.env.example
+deploy/certs/
+
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+
+# 编辑器与 IDE 数据
+.codebuddy/
+.idea/
+.vscode/
+.DS_Store
+*.log

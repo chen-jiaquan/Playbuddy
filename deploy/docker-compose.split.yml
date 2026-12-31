@@ -1,0 +1,30 @@
+name: paybuddy
+
+# 分离部署覆盖（Stage 1/2）：应用机只运行 edge + api + worker
+# 在 .env 中将 DATABASE_HOST / REDIS_HOST 改为独立数据机或云托管地址；
+# 与单机模式使用完全相同的 api / worker 镜像与 API 契约，业务代码零改动。
+services:
+  edge:
+    depends_on: []
+
+  api:
+    depends_on: []
+
+  worker:
+    depends_on: []
+
+  migrate:
+    depends_on: []
+
+  # 本机不再启动数据库与缓存，由外部实例提供
+  postgres:
+    profiles: ["local-db"]
+
+  redis:
+    profiles: ["local-db"]
+
+networks:
+  # 单机时 internal 网络完全隔离；分离后需允许应用容器出网访问独立数据机
+  # 出网范围由数据机安全组 / VPC 防火墙严格限制到 5432 / 6379
+  internal:
+    internal: false

@@ -1,0 +1,133 @@
+{
+  "version": "0.1.0",
+  "product": "收款对话 · 决策层",
+  "domains": {
+    "private_local": {
+      "scope": "用户设备本地",
+      "id": "local_case_id / local_client_id",
+      "upload_allowed": false,
+      "contains": "称呼、精确金额、交付原文、精确日期、承诺原文、生成文案原文、承诺日"
+    },
+    "agg_event": {
+      "scope": "匿名事件域（需用户主动 opted_in=1）",
+      "id": "case_fingerprint",
+      "upload_allowed": true,
+      "contains": "采集白名单字段 + pattern_id 引用",
+      "identity_rule": "pseudonym_id=HMAC(月度轮换盐, openid) 仅参与生成指纹，不落表、不展示；盐在滞后30天后销毁"
+    },
+    "community_public": {
+      "scope": "社区公开域",
+      "id": "rule_id / pattern_id / snapshot_id",
+      "upload_allowed": true,
+      "contains": "匿名自述规则、匿名句式范式、聚合快照",
+      "forbidden": "case_fingerprint、pseudonym_id、openid、任何个案实体"
+    }
+  },
+
+  "decision_to_agg": {
+    "description": "决策卡闭环（已到账 / 未到账升档）时，从本机域受控投影一条匿名事件",
+    "gates": [
+      "emitted_at IS NOT NULL（只生成未发出不计）",
+      "result_code IN ('paid','unpaid_escalated')（沉默视为未闭环，不投影）",
+      "同一 case_fingerprint 只保留最终 outcome_code（多轮催款去重）",
+      "opted_in = 1"
+    ],
+    "fields": [
+      {"from": "local_case.first_due_month + amount_bucket + pseudonym_id", "to": "agg_event.case_fingerprint", "transform": "HMAC(月度盐, ...)", "upload": true},
+      {"from": "local_case.first_due_month", "to": "agg_event.contribution_month", "transform": "截断到 YYYY-MM，禁止日/周", "upload": true},
+      {"from": "local_case.amount_exact", "to": "agg_event.amount_bucket", "transform": "分桶 <2k / 2k-1w / 1w-5w / >5w", "upload": true},
+      {"from": "local_case.due_date_exact", "to": "agg_event.term_bucket", "transform": "分桶 <14d / 14-30d / 31-60d / >60d", "upload": true},
+      {"from": "local_client.client_type_coarse", "to": "agg_event.client_type_coarse", "transform": "仅个人 / 小微 / 企业", "upload": true},
+      {"from": "local_decision_log.emitted_at - local_case.due_date_exact", "to": "agg_event.overdue_bucket", "transform": "0-7 / 8-30 / 31-90 / 90+", "upload": true},
+      {"from": "local_case.blocker_code", "to": "agg_event.blocker_code", "transform": "枚举传递", "upload": true},
+      {"from": "local_decision_log.recommend_timing", "to": "agg_event.timing_choice", "transform": "wait3 / now", "upload": true},
+      {"from": "local_decision_log.tone_level", "to": "agg_event.tone_level", "transform": "0 / 1 / 2", "upload": true},
+      {"from": "local_decision_log.action_params", "to": "agg_event.action_params", "transform": "仅枚举 with_payment_link / with_receipt / no_link", "upload": true},
+      {"from": "local_decision_log.used_pattern_ids", "to": "agg_event.used_pattern_ids", "transform": "仅 pattern_id 数组，不含句式原文", "upload": true},
+      {"from": "local_decision_log.result_code", "to": "agg_event.outcome_code", "transform": "paid / unpaid_escalated / right_censored(未到账)", "upload": true},
+      {"from": "local_decision_log.paid_at - emitted_at", "to": "agg_event.days_to_pay", "transform": "天数，>90 封顶 90，右删失为 NULL", "upload": true},
+      {"from": "local_decision_log.relation_damage_score", "to": "agg_event.relation_damage_score", "transform": "1..5，用于关系保全率", "upload": true},
+      {"from": "local_decision_log.emitted_at", "to": "agg_event.emitted_flag", "transform": "恒为 1", "upload": true}
+    ]
+  },
+
+  "agg_to_baseline": {
+    "description": "匿名事件按批次聚合为社区可见基准快照",
+    "metrics": {
+      "median_days": "days_to_pay 中位数（P25/P75 同口径，喂给 L1 常态区间）",
+      "km_7d": "Kaplan-Meier 7 日累计到账率，未到账记右删失",
+      "km_14d": "Kaplan-Meier 14 日累计到账率",
+      "km_30d": "Kaplan-Meier 30 日累计到账率",
+      "followup_rate": "二次跟进率",
+      "relation_keep_rate": "关系损伤 <= 2/5 的占比"
+    },
+    "gate": {
+      "min_n_single": 20,
+      "min_n_two_dims": 30,
+      "max_dims": 2,
+      "lag_days": 30,
+      "rounding": {"days": 1, "percent": 5},
+      "refresh": "固定批次，不实时刷新",
+      "suppression": "互补抑制 + 极端值封顶",
+      "forbidden": ["自定义筛选", "下钻", "日/周级时间下钻", "个体排名", "这个客户排第几"],
+      "presentation": ["每数带 n", "匿名聚合标识", "以「笔」为单位", "样本偏差声明"]
+    }
+  },
+
+  "community_to_decision": {
+    "description": "社区沉淀回流到决策卡渲染与接话预案",
+    "fields": [
+      {"from": "local_user_adoption(item_type='pattern')", "to": "decision_card.reply_playbooks[]", "transform": "合并 community_pattern.reply_playbooks，与内置预案去重", "source_tag": "community"},
+      {"from": "community_pattern.body_template", "to": "decision_card.tone_variants[]", "transform": "按 blocker_code + tone_level 匹配，仅作为可选变体，不自动替换", "source_tag": "community"},
+      {"from": "community_pattern.reading_preview", "to": "decision_card.reading_preview", "transform": "并列展示群体读感与本机预演", "source_tag": "community"},
+      {"from": "local_user_adoption(item_type='rule')", "to": "decision_card.relation_capital_hint", "transform": "用户自述规则用于提示，不参与 L1 打分", "source_tag": "user_rule"},
+      {"from": "baseline_snapshot(value_rounded)", "to": "decision_card.timing_compare", "transform": "现在发 vs 再等3天 的区间与 n", "source_tag": "anonymous_baseline"},
+      {"from": "community_rule.adopt_count", "to": "home.rule_feed", "transform": "规则公示排序，仅展示计数", "source_tag": "community"}
+    ],
+    "constraints": [
+      "社区内容永不自动改写用户即将发出的文案（保持可解释可干预）",
+      "社区句式必须经用户显式收藏才进入决策卡",
+      "关系资本上限仍由本机 local_client.relation_capital_tier 决定，社区不越权"
+    ]
+  },
+
+  "decision_to_community": {
+    "description": "决策卡使用与结果回流到社区计数与句式效果",
+    "fields": [
+      {"from": "local_decision_log.used_pattern_ids", "to": "agg_event.used_pattern_ids", "transform": "闭环后投影，仅 pattern_id"},
+      {"from": "agg_event.used_pattern_ids", "to": "community_pattern.sample_n", "transform": "按 pattern_id 统计采用笔数，滞后30天批次更新"},
+      {"from": "community_rule / community_pattern 新建", "to": "local_user_adoption", "transform": "用户点「我也采用 / 收进我的预案」写入本机"},
+      {"from": "community_pattern.adopt_count", "to": "community_pattern.adopt_count", "transform": "采用计数 +1；不经 openid 展示贡献者"}
+    ]
+  },
+
+  "forbidden_fields": {
+    "never_store_in_agg_or_community": [
+      "客户姓名 / 称呼 / 公司名",
+      "精确金额",
+      "精确日期（含承诺具体日期）",
+      "聊天原文 / 聊天截图 / 发票截图",
+      "交付项目原文与可反推描述",
+      "城市 / 细分行业",
+      "openid / pseudonym_id / case_fingerprint 在社区公开域",
+      "欠款人名单 / 负向风险客户预警"
+    ],
+    "never_auto_send": ["生成文案只进剪贴板，无自动发送字段与接口"]
+  },
+
+  "redline_checks": [
+    {"id": "R1", "name": "客户称呼/公司名", "pattern": "老师|总|工作室|公司|科技|客户名"},
+    {"id": "R2", "name": "精确金额", "pattern": "¥\\s*\\d|\\d+\\s*[元块万]|\\d{3,}"},
+    {"id": "R3", "name": "精确日期", "pattern": "\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日|\\d{1,2}\\/\\d{1,2}", "exclude_pattern": "关系成本\\s*\\d\\s*\\/\\s*\\d"},
+    {"id": "R4", "name": "聊天/发票截图或原文", "pattern": "截图|聊天记录|发票"},
+    {"id": "R5", "name": "可反推具体项目", "pattern": "品牌视觉方案"},
+    {"id": "R6", "name": "负向公示", "pattern": "欠款人名单|黑名单|避雷|风险客户预警"}
+  ],
+
+  "open_items": [
+    "本机缓存与跨设备同步与订阅的边界、留存期限与用户删除权实现方式",
+    "月度轮换盐的生成、托管与 30 天后销毁机制",
+    "社区机检通过后的复核责任人与 SLA",
+    "社区句式效果（sample_n / 效果区间）是否满足单指标 n>=20 后才展示"
+  ]
+}
