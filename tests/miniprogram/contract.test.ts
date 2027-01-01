@@ -201,4 +201,21 @@ describe('G1 小程序页面契约与真实内核', () => {
     expect(serviceModule.parseDueDate('9月12日')).toMatch(/^\d{4}-09-12$/);
     expect(serviceModule.computeOverdueDays('2026-09-12', new Date('2026-09-30'))).toBe(18);
   });
+
+  it('开发态静默登录使用稳定安装标识，避免一次性 code 导致 uid 漂移', async () => {
+    const h = createWxHarness();
+    h.wx.getAccountInfoSync = () => ({ miniProgram: { envVersion: 'develop' } });
+    await h.bootApp();
+    const first = h.outbound.find((r) => r.url.includes('/v1/auth/silent'));
+    expect(first).toBeDefined();
+    const cred = (first!.data as any).credential as string;
+    expect(cred).toMatch(/^dev-/);
+    expect(cred.length).toBeGreaterThanOrEqual(8);
+
+    h.wx.removeStorageSync('tuoda.session.token');
+    await h.app.tuoda.runtime.identity.silentId();
+    const auths = h.outbound.filter((r) => r.url.includes('/v1/auth/silent'));
+    expect(auths).toHaveLength(2);
+    expect((auths[1].data as any).credential).toBe(cred);
+  });
 });

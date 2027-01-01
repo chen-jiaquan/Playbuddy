@@ -268,31 +268,60 @@ function createTransport(wx, baseUrl, getToken) {
 
 function createIdentityPort(wx, transport, onAuthenticated) {
   const TOKEN_KEY = 'tuoda.session.token';
+  const DEV_INSTALL_KEY = 'tuoda.dev.install_id';
+
+  function isDevTools() {
+    try {
+      return typeof wx.getAccountInfoSync === 'function'
+        && wx.getAccountInfoSync().miniProgram.envVersion === 'develop';
+    } catch { return false; }
+  }
+
+  /** 开发态稳定匿名安装标识：与 Android/iOS 安装 UUID 同思路，不读设备硬件 ID */
+  function devInstallId() {
+    let id = wx.getStorageSync(DEV_INSTALL_KEY);
+    if (!id) {
+      let extra = '';
+      try {
+        if (typeof wx.getRandomValues === 'function') extra = bytesToBase64(wx.getRandomValues(new Uint8Array(16)));
+      } catch { /* 基础库签名不兼容时退回时间+随机熵 */ }
+      id = `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}-${extra}`;
+      wx.setStorageSync(DEV_INSTALL_KEY, id);
+    }
+    return String(id);
+  }
+
+  function applyAuth(res) {
+    if (res.status === 200 && res.data && res.data.access_token) {
+      this.setToken(res.data.access_token);
+      if (onAuthenticated) onAuthenticated(res.data.uid);
+      return res.data;
+    }
+    this.clearToken(); // 清理过期/无效令牌，避免下次启动继续被旧 token 阻断
+    throw new Error(`AUTH_FAILED:${res.status}`);
+  }
+
+  function requestSilent(credential) {
+    return transport.request({
+      method: 'POST', path: '/v1/auth/silent',
+      data: { platform: 'wechat', credential }
+    }).then((res) => applyAuth.call(this, res)).catch((err) => {
+      this.clearToken();
+      throw err;
+    });
+  }
+
   return {
     token() { return wx.getStorageSync(TOKEN_KEY) || ''; },
     setToken(token) { wx.setStorageSync(TOKEN_KEY, token); },
     clearToken() { wx.removeStorageSync(TOKEN_KEY); },
     silentId() {
+      // wx.login 的 code 一次性且每次不同；开发态服务端以 credential 哈希模拟主体，
+      // 若直接传 code 会导致每次启动都换 uid、本机密钥派生变化从而旧密文解不开。
+      if (isDevTools()) return requestSilent.call(this, devInstallId());
       return new Promise((resolve, reject) => {
         wx.login({
-          success: ({ code }) => {
-            transport.request({
-              method: 'POST', path: '/v1/auth/silent',
-              data: { platform: 'wechat', credential: code }
-            }).then((res) => {
-              if (res.status === 200 && res.data && res.data.access_token) {
-                this.setToken(res.data.access_token);
-                if (onAuthenticated) onAuthenticated(res.data.uid);
-                resolve(res.data);
-              } else {
-                this.clearToken(); // 清理过期/无效令牌，避免下次启动继续被旧 token 阻断
-                reject(new Error(`AUTH_FAILED:${res.status}`));
-              }
-            }).catch((err) => {
-              this.clearToken();
-              reject(err);
-            });
-          },
+          success: ({ code }) => requestSilent.call(this, code).then(resolve, reject),
           fail: reject
         });
       });
