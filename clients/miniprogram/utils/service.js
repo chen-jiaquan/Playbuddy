@@ -87,9 +87,9 @@ function createPaybuddyService(wx, options = {}) {
 
   function privacyAccepted() { return Boolean(storageGet(PRIVACY_KEY, false)); }
   function acceptPrivacy() {
-    wx.setStorageSync(PRIVACY_KEY, true);
-    // 首次授权后初始化本地加密种子与四张 local_* 表
+    // 先确认本地加密种子与四张 local_* 表可用，再写入同意标记，避免标记与存储状态不一致
     void rt.secureStore;
+    wx.setStorageSync(PRIVACY_KEY, true);
     return true;
   }
 

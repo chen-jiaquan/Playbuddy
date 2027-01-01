@@ -94,7 +94,10 @@ function createKeyManager(wx, options = {}) {
   function ensureSeed() {
     let seed = wx.getStorageSync(SEED_KEY);
     if (!seed) {
-      const extra = typeof wx.getRandomValues === 'function' ? bytesToBase64(wx.getRandomValues(new Uint8Array(24))) : '';
+      let extra = '';
+      try {
+        if (typeof wx.getRandomValues === 'function') extra = bytesToBase64(wx.getRandomValues(new Uint8Array(24)));
+      } catch { /* 基础库签名不兼容时退回时间+随机熵 */ }
       seed = hmacSha256Hex('tuoda.local.seed', `${Date.now()}|${Math.random()}|${extra}|${deviceFeature}`);
       wx.setStorageSync(SEED_KEY, seed);
     }

@@ -65,8 +65,13 @@ Page({
       cancelText: '阅读完整政策',
       success: (res) => {
         if (res.confirm) {
-          app.tuoda.acceptPrivacy()
-          this.onShow()
+          try {
+            app.tuoda.acceptPrivacy()
+            this.onShow()
+          } catch (e) {
+            console.error('[tuoda] 初始化本机加密存储失败', e)
+            wx.showModal({ title: '本机加密初始化失败', content: String(e && e.message || e).slice(0, 160), showCancel: false })
+          }
         } else {
           const url = require('../../utils/config.js').PRIVACY_POLICY_URL
           if (url) {
@@ -80,6 +85,11 @@ Page({
     })
   },
   async startFrom(sourceChannel, filePath, text) {
+    if (!app.tuoda.privacyAccepted()) {
+      console.warn('[tuoda] 未同意隐私边界，重新弹出确认', sourceChannel)
+      this.showPrivacyPrompt()
+      return
+    }
     let stage = 'bootstrap'
     try {
       const pb = app.tuoda
