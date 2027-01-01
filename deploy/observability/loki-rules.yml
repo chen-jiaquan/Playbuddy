@@ -1,0 +1,21 @@
+groups:
+  - name: paybuddy-privacy-redline
+    rules:
+      - alert: SensitiveAmountInLogs
+        expr: 'sum(count_over_time({job=~".+"} |~ "¥[0-9]|\\d+\\s*[元块万]" [5m])) > 0'
+        for: 0m
+        labels: { severity: critical, privacy: redline }
+        annotations:
+          summary: "日志命中精确金额模式，阻断发布并排查脱敏中间件"
+      - alert: SensitiveDateInLogs
+        expr: 'sum(count_over_time({job=~".+"} |~ "\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日" [5m])) > 0'
+        for: 0m
+        labels: { severity: critical, privacy: redline }
+        annotations:
+          summary: "日志命中精确日期模式，阻断发布"
+      - alert: SensitiveClientTitleInLogs
+        expr: 'sum(count_over_time({job=~".+"} |~ "老师|工作室|公司|科技" [5m])) > 0'
+        for: 0m
+        labels: { severity: critical, privacy: redline }
+        annotations:
+          summary: "日志命中客户称呼/公司模式，阻断发布"

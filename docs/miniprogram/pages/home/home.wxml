@@ -1,0 +1,93 @@
+<view class="page-wrap">
+  <view class="float-note">
+    <view class="fn-left"><view class="dot"></view>
+    <text>不读取聊天记录 · 绝不代发 · 规则包 {{rulesetVersion}}</text></view>
+    <text class="acct-link" bindtap="goAccount">身份与隐私 ›</text>
+  </view>
+
+  <view class="hero">
+    <view class="eyebrow">收款对话 · 决策层</view>
+    <view class="title">不用急着措辞，<br/>先把情况核清楚</view>
+    <view class="sub">只帮你想清楚该不该催、用什么分寸，发与不发都在你手里。</view>
+  </view>
+
+  <view class="card pending" wx:if="{{caseInfo}}" bindtap="goSummary">
+    <view class="row between">
+      <text class="eyebrow">最近一笔 · 待判断</text>
+      <text class="muted">逾期 {{caseInfo.overdueDays}} 天</text>
+    </view>
+    <view class="row between amt-line">
+      <text class="client">{{caseInfo.client}}</text>
+      <text class="amount">¥{{caseInfo.amount}}</text>
+    </view>
+    <view class="sub">{{caseInfo.delivery}} · 账期 {{caseInfo.dueDate}}</view>
+    <view class="promise" wx:if="{{caseInfo.promise}}">对方承诺 {{caseInfo.promise}}</view>
+    <view class="row between foot">
+      <text class="pill">{{caseInfo.sourceLabel}}</text>
+      <text class="go">核对并看建议 →</text>
+    </view>
+  </view>
+
+  <view class="card" wx:elif="{{pendingCapture}}">
+    <view class="eyebrow">已解析，待核对</view>
+    <view class="sub">请到对账摘要页确认 6 个字段后再生成建议。</view>
+    <button class="btn-primary mt" bindtap="goSummary">去核对摘要 →</button>
+  </view>
+
+  <view class="card" wx:else>
+    <view class="eyebrow">还没有本机档案</view>
+    <view class="sub">从下面任一入口带进一笔情况，全部字段只加密保存在本机。</view>
+  </view>
+
+  <view class="section-label">怎么把情况带进来</view>
+
+  <view class="card entry entry-main" bindtap="chooseScreenshot">
+    <view class="entry-icon">图</view>
+    <view class="entry-body">
+      <view class="entry-title">聊天截图解析 <text class="pill">主入口</text></view>
+      <view class="sub">只选那一屏，一次性识别，服务器不落盘</view>
+    </view>
+    <text class="arrow">›</text>
+  </view>
+
+  <view class="card entry" bindtap="pasteText">
+    <view class="entry-icon soft">文</view>
+    <view class="entry-body">
+      <view class="entry-title">粘贴聊天文字</view>
+      <view class="sub">不愿给图时用这条，同样一次性解析</view>
+    </view>
+    <text class="arrow">›</text>
+  </view>
+
+  <view class="card entry" bindtap="quickEntry">
+    <view class="entry-icon soft">简</view>
+    <view class="entry-body">
+      <view class="entry-title">极简补录 <text class="muted">降级</text></view>
+      <view class="sub">只填称呼和金额，其余留空走保守档位</view>
+    </view>
+    <text class="arrow">›</text>
+  </view>
+
+  <view class="section-label">老客户档案 · 本机加密记录</view>
+  <view class="card archive-card" wx:if="{{archives.length > 0}}">
+    <view class="archive" wx:for="{{archives}}" wx:key="case_id" data-case-id="{{item.case_id}}" bindtap="openArchive">
+      <view>
+        <view class="archive-name">{{item.client}} <text class="muted">· {{item.amount}}</text></view>
+        <view class="muted">{{item.state}}</view>
+      </view>
+      <text class="pill {{item.overdue > 30 ? 'pill-warn' : ''}}">{{item.overdue > 0 ? '逾期 ' + item.overdue + ' 天' : '待核对'}}</text>
+    </view>
+  </view>
+  <view class="empty" wx:else>暂无其他本机档案</view>
+
+  <view class="bottom-row">
+    <view class="card bottom-link" bindtap="goStatus">
+      <text>状态回流 · 断链补救</text>
+      <text class="arrow">›</text>
+    </view>
+    <view class="card bottom-link {{communityEnabled ? '' : 'dim'}}" bindtap="goCommunity">
+      <text>同行圈子</text>
+      <text class="arrow">›</text>
+    </view>
+  </view>
+</view>

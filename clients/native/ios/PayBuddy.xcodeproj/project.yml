@@ -1,0 +1,47 @@
+name: PayBuddy
+options:
+  bundleIdPrefix: com.paybuddy
+  deploymentTarget:
+    iOS: '16.0'
+  xcodeVersion: '16.0'
+  generateEmptyDirectories: true
+settings:
+  base:
+    SWIFT_VERSION: '6.0'
+    IPHONEOS_DEPLOYMENT_TARGET: '16.0'
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+targets:
+  PayBuddy:
+    type: application
+    platform: iOS
+    sources:
+      - path: PayBuddy
+        excludes:
+          - '**/*.md'
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.paybuddy.app
+        INFOPLIST_FILE: PayBuddy/Info.plist
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: $(PAYBUDDY_TEAM_ID)
+        OTHER_LDFLAGS:
+          - '-lc++'
+    entitlements:
+      path: PayBuddy/PayBuddy.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)com.paybuddy.app
+  PayBuddyTests:
+    type: unit-test
+    platform: iOS
+    sources:
+      - path: PayBuddyTests
+      - path: ../golden-vectors.json
+        buildPhase: resources
+    dependencies:
+      - target: PayBuddy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.paybuddy.app.tests
+        GENERATE_INFOPLIST_FILE: YES

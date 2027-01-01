@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>收款对话 · 微信小程序交互原型</title>
+<style>
+:root{
+  --bg:#F2F0EA; --paper:#F7F5F0; --card:#FFFFFF; --ink:#202521; --ink2:#5B625B;
+  --ink3:#8E958E; --line:#E7E4DC; --accent:#3E6657; --accent-soft:#E9F0EB;
+  --accent-line:#C7D7CD; --amber:#A8793E; --amber-soft:#F8F0E3;
+  --danger:#9B5B4E; --danger-soft:#F8ECE9; --bubble:#E8F3E9;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased; min-height:100vh;
+}
+.stage{display:flex;align-items:flex-start;justify-content:center;gap:44px;padding:44px 28px 64px;max-width:1440px;margin:0 auto}
+.brief,.notes{width:270px;flex-shrink:0;padding-top:36px}
+.eyebrow{font-size:11px;color:var(--ink3);letter-spacing:.08em;font-weight:500}
+.brief h1{font-size:22px;font-weight:600;letter-spacing:-.02em;margin:10px 0 12px;line-height:1.4}
+.brief p{font-size:13px;color:var(--ink2);line-height:1.75;margin-bottom:24px}
+.brief .meta{border-top:1px solid var(--line);padding-top:18px;font-size:12px;color:var(--ink3);line-height:1.9}
+.brief .meta b{color:var(--ink2);font-weight:500}
+.step-list{margin-top:20px;display:flex;flex-direction:column;gap:6px}
+.step-item{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;
+  font-size:12px;color:var(--ink2);cursor:pointer;transition:.18s;border:1px solid transparent;
+}
+.step-item:hover{background:#EAE7DF}
+.step-item.active{background:var(--card);border-color:var(--line);color:var(--ink);font-weight:600}
+.step-num{width:20px;height:20px;border-radius:6px;background:#E3E0D7;color:var(--ink3);
+  display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.step-item.active .step-num{background:var(--accent);color:#fff}
+
+.notes h2{font-size:12px;color:var(--ink3);font-weight:600;letter-spacing:.06em;margin:0 0 14px}
+.note-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px}
+.note-card .nc-title{font-size:13px;font-weight:600;margin-bottom:8px;display:flex;align-items:center;gap:7px}
+.note-card .nc-title i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+.note-card p{font-size:12px;color:var(--ink2);line-height:1.7}
+.note-card.red .nc-title i{background:var(--danger)}
+.note-card.amber .nc-title i{background:var(--amber)}
+.note-metric{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);padding:6px 0;border-bottom:1px dashed var(--line)}
+.note-metric:last-child{border:none}
+.note-metric b{color:var(--ink2);font-weight:600}
+
+/* phone */
+.phone-shadow{filter:drop-shadow(0 24px 48px rgba(32,37,33,.14))}
+.phone{
+  width:375px;height:812px;background:var(--paper);border-radius:44px;
+  border:9px solid #252825;position:relative;overflow:hidden;flex-shrink:0;
+}
+.status-bar{height:42px;display:flex;align-items:center;justify-content:space-between;
+  padding:8px 24px 0;font-size:12px;font-weight:600;color:var(--ink)}
+.status-icons{display:flex;align-items:center;gap:5px}
+.sig{display:flex;align-items:flex-end;gap:2px;height:10px}
+.sig i{width:2.5px;background:var(--ink);border-radius:1px}
+.bat{width:19px;height:9px;border:1.3px solid var(--ink);border-radius:2.5px;position:relative;padding:1px}
+.bat::after{content:"";position:absolute;right:-3px;top:2px;width:1.5px;height:4px;background:var(--ink);border-radius:0 1px 1px 0}
+.bat i{display:block;height:100%;width:78%;background:var(--ink);border-radius:1px}
+.nav-bar{height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 12px;background:var(--paper)}
+.nav-left{width:56px;display:flex;align-items:center}
+.nav-back{font-size:26px;line-height:1;color:var(--ink);cursor:pointer;padding:0 8px 2px 4px;opacity:0;pointer-events:none;transition:.2s}
+.nav-back.show{opacity:1;pointer-events:auto}
+.nav-title{font-size:15px;font-weight:600;letter-spacing:-.01em}
+.capsule{width:76px;height:28px;border:1px solid #DBD8D0;border-radius:16px;background:rgba(255,255,255,.72);
+  display:flex;align-items:center;justify-content:space-around;font-size:13px;color:#444}
+.capsule span{width:1px;height:14px;background:#D6D3CB}
+.screen{height:calc(100% - 88px);overflow-y:auto;padding:16px 16px 36px;scrollbar-width:none;position:relative}
+.screen::-webkit-scrollbar{display:none}
+.screen::-webkit-scrollbar-thumb{display:none}
+
+/* primitives */
+.float-note{display:flex;align-items:center;justify-content:space-between;gap:7px;font-size:10px;color:var(--ink3);margin:2px 2px 18px}
+.float-note .fn-left{display:flex;align-items:center;gap:7px}
+.float-note i{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+.acct-link{color:var(--accent);cursor:pointer;font-size:10px;white-space:nowrap}
+.acct-row{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.acct-row:last-child{border:none}
+.acct-title{font-size:12.5px;font-weight:500}
+.toggle{width:34px;height:19px;border-radius:999px;background:#DCDAD3;position:relative;cursor:pointer;transition:.2s;flex-shrink:0}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on{background:var(--accent)}
+.toggle.on::after{left:17px}
+.privacy-list{font-size:11.5px;color:var(--ink2);line-height:1.9;padding-left:16px;margin-top:6px}
+.privacy-list li{margin-bottom:3px}
+.cm-tabs{display:flex;gap:6px;margin-bottom:12px}
+.cm-tab{flex:1;text-align:center;padding:8px 2px;border-radius:9px;border:1px solid var(--line);
+  background:var(--card);font-size:11px;cursor:pointer;color:var(--ink2)}
+.cm-tab small{display:block;font-size:8.5px;color:var(--ink3);margin-top:2px}
+.cm-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cm-tab.active small{color:rgba(255,255,255,.75)}
+.rule-item{padding:11px 0;border-bottom:1px solid var(--line)}
+.rule-item:last-child{border:none}
+.rule-text{font-size:12.5px;font-weight:500;line-height:1.5}
+.rule-note{font-size:10.5px;color:var(--ink3);margin-top:3px}
+.adopt{font-size:10px;color:var(--accent);cursor:pointer;white-space:nowrap}
+.adopt.on{color:var(--ink3)}
+.pattern-text{font-size:12px;line-height:1.7;color:#1C2B22;background:#F2F7F2;
+  border-radius:8px;padding:9px 10px;margin:8px 0}
+.locked{text-align:center;padding:26px 14px;background:#FBFAF7;border:1px dashed var(--line);border-radius:14px}
+.locked .lk-icon{font-size:18px;color:var(--ink3);margin-bottom:8px}
+.publish-input{width:100%;min-height:78px;border:1px solid var(--line);border-radius:9px;
+  padding:9px;resize:none;font-family:inherit;font-size:11.5px;line-height:1.6;outline:none;margin-bottom:10px}
+.publish-input:focus{border-color:var(--accent)}
+.check-fail{background:var(--danger-soft);color:var(--danger);border-radius:8px;padding:9px 10px;font-size:10.5px;line-height:1.65;margin-bottom:10px}
+.check-pass{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:9px 10px;font-size:10.5px;line-height:1.65;margin-bottom:10px}
+.hero{margin:0 2px 20px}
+.hero .title{font-size:22px;font-weight:600;line-height:1.35;letter-spacing:-.02em;margin:6px 0 8px}
+.sub{font-size:12px;color:var(--ink2);line-height:1.65}
+.muted{font-size:11px;color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center}
+.between{justify-content:space-between}
+.pill{display:inline-flex;align-items:center;font-size:10px;padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:500;white-space:nowrap}
+.pill.warn{background:var(--amber-soft);color:var(--amber)}
+.pill.danger{background:var(--danger-soft);color:var(--danger)}
+.pill.grey{background:#F0EEE8;color:var(--ink3)}
+.btn{width:100%;border:none;border-radius:12px;padding:12px 0;font-size:13px;font-weight:500;
+  font-family:inherit;cursor:pointer;transition:.15s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#34584B}
+.btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--line);margin-top:9px}
+.btn-ghost:hover{background:#FAF9F5}
+.tap{cursor:pointer;transition:.16s}
+.tap:active{transform:scale(.99)}
+.section-label{font-size:11px;color:var(--ink3);margin:20px 2px 9px}
+
+/* home */
+.pending{border-left:3px solid var(--accent)}
+.amt-line{margin:8px 0 4px}
+.client{font-size:17px;font-weight:600}
+.amount{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums}
+.promise{margin-top:9px;font-size:11px;color:var(--amber);background:var(--amber-soft);padding:7px 10px;border-radius:8px}
+.foot{margin-top:12px}
+.go{color:var(--accent);font-size:12px;font-weight:500}
+.entry{display:flex;align-items:center;padding:13px 14px;gap:11px}
+.entry.main{border-color:var(--accent-line);background:#FBFCFA}
+.entry-icon{width:38px;height:38px;border-radius:11px;background:var(--accent);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;font-weight:500}
+.entry-icon.soft{background:var(--accent-soft);color:var(--accent)}
+.entry-body{flex:1}
+.entry-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.arrow{color:var(--ink3);font-size:20px}
+.archive-card{padding:2px 14px}
+.archive{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line)}
+.archive:last-child{border:none}
+.archive-name{font-size:12.5px;font-weight:500}
+.bottom-row{display:flex;gap:10px}
+.bottom-link{flex:1;display:flex;align-items:center;justify-content:space-between;font-size:11.5px;margin:0}
+.bottom-link.dim{opacity:.55}
+
+/* summary */
+.top-tip{margin:2px 2px 16px}
+.top-tip .tip-title{font-size:17px;font-weight:600;margin-bottom:5px}
+.field{padding:9px 0;border-bottom:1px solid var(--line)}
+.field:last-of-type{border:none}
+.field .lbl{font-size:11px;color:var(--ink2)}
+.conf{font-size:10px;color:var(--ink3)}
+.conf.low{color:var(--amber);font-weight:500}
+.f-input{width:100%;border:none;outline:none;background:transparent;font-family:inherit;
+  font-size:14px;font-weight:500;color:var(--ink);margin-top:3px;padding:2px 0}
+.f-input::placeholder{color:#C4C8C2;font-weight:400}
+.notice{margin-top:10px;padding:8px 10px;border-radius:8px;background:var(--amber-soft);color:var(--amber);font-size:11px}
+.soft-card{background:#FBFAF7;margin-bottom:16px}
+
+/* decision */
+.compare .cmp-row{display:flex;gap:8px;margin-top:12px}
+.cmp-col{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:#FBFAF7}
+.cmp-col.picked{border-color:var(--accent);background:var(--accent-soft)}
+.cmp-name{font-size:11px;font-weight:600}
+.cmp-num{font-size:17px;font-weight:600;margin:3px 0;font-variant-numeric:tabular-nums}
+.capital{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink2);padding:4px 4px 12px}
+.tone-tabs{display:flex;gap:7px;margin-bottom:13px}
+.tone-tab{flex:1;text-align:center;padding:9px 0;border-radius:10px;border:1px solid var(--line);
+  background:var(--card);font-size:12px;cursor:pointer;transition:.15s}
+.tone-tab small{display:block;font-size:9px;opacity:.7;margin-top:1px}
+.tone-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.tone-tab.over{opacity:.72}
+.bubble{background:var(--bubble);border-radius:6px 14px 14px 14px;padding:13px 14px;
+  font-size:12.5px;line-height:1.7;color:#1C2B22;margin:12px 0 15px;white-space:pre-line}
+.block{margin-top:14px}
+.reply{margin-top:8px;padding:8px 10px;background:#FAF9F5;border-radius:8px}
+.rq{font-size:11px;font-weight:600;color:var(--amber)}
+.ra{font-size:11.5px;color:var(--ink2);margin-top:2px;line-height:1.6}
+.warn-box{margin-top:12px;padding:9px 11px;border-radius:8px;background:var(--danger-soft);color:var(--danger);font-size:11px}
+.bottom-note{text-align:center;margin-top:10px}
+
+/* deliver */
+.pay-ticket{display:flex;align-items:center;gap:10px;margin:12px 0 8px;padding:12px;
+  border:1px solid var(--line);border-radius:11px;background:#FBFAF7}
+.ticket-avatar{width:34px;height:34px;border-radius:9px;background:var(--accent-soft);color:var(--accent);
+  display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;flex-shrink:0}
+.ticket-main{flex:1}
+.ticket-name{font-size:12.5px;font-weight:600}
+.ticket-desc{font-size:10px;color:var(--ink3)}
+.ticket-amt{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.boundary{font-size:11px;color:var(--amber);background:var(--amber-soft);padding:10px 12px;border-radius:9px;margin:14px 0}
+
+/* status */
+.track{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.step{flex:1;min-width:64px;text-align:center;padding:8px 4px;border-radius:8px;
+  border:1px solid var(--line);font-size:10px;color:var(--ink3)}
+.step small{display:block;font-size:9px;opacity:.8;margin-top:2px}
+.step.done{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent);font-weight:500}
+.link-card{margin-bottom:9px}
+.link-title{font-size:13px;font-weight:600}
+.desc{font-size:11.5px;color:var(--ink2);margin-top:6px;line-height:1.6}
+
+/* sheet & toast */
+.mask{position:absolute;inset:0;background:rgba(24,28,24,.38);z-index:20;display:flex;align-items:flex-end;animation:fade .18s}
+.sheet{width:100%;background:var(--paper);border-radius:20px 20px 0 0;padding:18px 18px 26px;animation:up .22s}
+.sheet h3{font-size:14px;font-weight:600;margin-bottom:4px}
+.sheet .sub{margin-bottom:14px}
+.shot{margin-bottom:10px}
+.shot-preview{border:1px solid var(--line);border-radius:11px;background:#fff;padding:10px;font-size:11px;cursor:pointer}
+.shot-preview:hover{border-color:var(--accent)}
+.shot-preview .mini-chat{background:#F2F2F0;border-radius:6px;padding:7px 9px;margin-top:6px;font-size:10.5px;color:var(--ink2);line-height:1.6}
+.sheet-note{font-size:10px;color:var(--ink3);line-height:1.6;margin-top:10px}
+.clip-box{border:1px solid var(--line);border-radius:11px;background:#fff;padding:12px;font-size:11.5px;line-height:1.7;color:var(--ink2);margin-bottom:14px}
+.toast{position:absolute;left:50%;bottom:62px;transform:translateX(-50%);background:rgba(32,37,33,.9);
+  color:#fff;font-size:11.5px;padding:9px 16px;border-radius:999px;z-index:30;white-space:nowrap;animation:fade .15s}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@keyframes up{from{transform:translateY(30px);opacity:.5}to{transform:translateY(0);opacity:1}}
+
+/* admin console（独立 Web，示意） */
+.admin{width:760px;height:812px;background:var(--paper);border-radius:14px;border:1px solid #2A2E2A;
+  box-shadow:0 24px 48px rgba(32,37,33,.14);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.adm-chrome{height:38px;background:#252825;color:#C9CCC8;display:flex;align-items:center;gap:12px;padding:0 14px;font-size:11px;flex-shrink:0}
+.adm-dots{display:flex;gap:5px}.adm-dots i{width:8px;height:8px;border-radius:50%;background:#4B504B}
+.adm-url{flex:1;background:#343834;border-radius:6px;padding:4px 10px;color:#D8DBD6;font-size:10px}
+.adm-body{display:flex;flex:1;min-height:0}
+.adm-side{width:158px;background:#ECEAE3;border-right:1px solid var(--line);padding:16px 10px;flex-shrink:0}
+.adm-brand{font-size:12px;font-weight:600;padding:0 8px 14px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.adm-brand small{display:block;font-size:9px;color:var(--ink3);font-weight:400;margin-top:3px}
+.adm-nav{display:flex;flex-direction:column;gap:3px}
+.adm-nav-item{padding:9px 10px;border-radius:8px;font-size:11.5px;color:var(--ink2);cursor:pointer;display:flex;justify-content:space-between;align-items:center}
+.adm-nav-item:hover{background:#E3E0D7}
+.adm-nav-item.active{background:var(--card);color:var(--ink);font-weight:600;border:1px solid var(--line)}
+.adm-nav-item b{font-size:9px;background:var(--amber-soft);color:var(--amber);border-radius:999px;padding:1px 6px}
+.adm-main{flex:1;overflow-y:auto;padding:18px 20px 28px;scrollbar-width:none}
+.adm-main::-webkit-scrollbar{display:none}
+.adm-h{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.adm-sub{font-size:11px;color:var(--ink2);line-height:1.6;margin-top:4px}
+.adm-boundary{background:var(--accent-soft);border:1px solid var(--accent-line);border-radius:9px;padding:8px 10px;font-size:10px;color:var(--accent);line-height:1.6;margin:12px 0 14px}
+.adm-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px}
+.adm-kv{font-size:10.5px;color:var(--ink3);line-height:1.8}
+.adm-kv b{color:var(--ink2);font-weight:500}
+.adm-gate{display:flex;align-items:center;gap:7px;font-size:10.5px;color:var(--ink2);padding:5px 0;border-bottom:1px dashed var(--line)}
+.adm-gate:last-child{border:none}
+.adm-gate i{width:14px;height:14px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-style:normal;flex-shrink:0}
+.adm-gate.no i{background:var(--amber-soft);color:var(--amber)}
+.adm-gate span{flex:1}
+.adm-gate .adm-btn,.adm-gate .toggle{flex-shrink:0}
+.adm-log{font-size:10.5px;color:var(--ink2);padding:7px 0;border-bottom:1px solid var(--line);line-height:1.6}
+.adm-log:last-child{border:none}
+.adm-log time{color:var(--ink3);font-size:9.5px;margin-right:7px;font-variant-numeric:tabular-nums}
+.adm-btn{border:1px solid var(--line);background:var(--card);border-radius:7px;padding:5px 10px;font-size:10.5px;font-family:inherit;color:var(--ink2);cursor:pointer}
+.adm-btn:hover{border-color:var(--accent);color:var(--accent)}
+.adm-btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.adm-btn.primary:hover{background:#34584B;color:#fff}
+.adm-btn.danger{color:var(--danger);border-color:#E7CFC9}
+.adm-btn.danger:hover{border-color:var(--danger);color:var(--danger)}
+.adm-btn:disabled{opacity:.45;cursor:default}
+
+@media(max-width:1120px){.brief,.notes{display:none}.stage{padding:24px 12px}.admin{width:min(760px,100%)}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="brief">
+    <div class="eyebrow">PROTOTYPE · WECHAT MINI PROGRAM</div>
+    <h1>收款对话<br/>关系感知的决策层</h1>
+    <p>不是催款工具。卡住自由职业者的不是「不知道谁欠钱」，而是「该不该现在催、用什么分寸催、发完怎么接」。</p>
+    <div class="step-list" id="stepList"></div>
+    <div class="meta">
+      <b>成功定义</b>：到账 × 关系保全<br/>
+      <b>三条红线</b>：零录入 · 可解释 · 不代发<br/>
+      <b>状态</b>：交互原型（模拟数据）
+    </div>
+  </aside>
+
+  <div id="phoneWrap" class="phone-shadow">
+    <div class="phone">
+      <div class="status-bar">
+        <span>9:41</span>
+        <div class="status-icons">
+          <div class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></div>
+          <span style="font-size:10px;font-weight:600">5G</span>
+          <div class="bat"><i></i></div>
+        </div>
+      </div>
+      <div class="nav-bar">
+        <div class="nav-left"><div class="nav-back" id="navBack">‹</div></div>
+        <div class="nav-title" id="navTitle">收款对话</div>
+        <div class="capsule"><span>·</span><span>·</span><span>◉</span></div>
+      </div>
+      <div class="screen" id="screen"></div>
+      <div id="overlay"></div>
+    </div>
+  </div>
+  <div id="adminWrap" style="display:none"></div>
+
+  <aside class="notes" id="notes"></aside>
+</div>
+
+<script>
+const TITLES = {home:'收款对话',summary:'对账摘要',decision:'决策卡',deliver:'送达',status:'状态回流',account:'身份与隐私',community:'同行圈子',admin:'管理后台 · 独立 Web'}
+const STEPS = [
+  {id:'home',name:'浮窗首页 · 四入口'},
+  {id:'summary',name:'对账摘要 · 5 秒核对'},
+  {id:'decision',name:'决策卡 · 时机与三档'},
+  {id:'deliver',name:'送达 · 一屏两件事'},
+  {id:'status',name:'状态回流 · 三处断链'},
+  {id:'community',name:'同行圈子 · 方法与规则'},
+  {id:'account',name:'身份与隐私 · 静默登录'},
+  {id:'admin',name:'管理后台 · 独立 Web'}
+]
+
+const BASE_FIELDS = {
+  client:{label:'客户',value:'林老师',conf:.99},
+  amount:{label:'金额（元）',value:'8600',conf:.96},
+  delivery:{label:'交付内容',value:'品牌视觉方案终稿',conf:.93},
+  dueDate:{label:'约定账期',value:'9月12日',conf:.91},
+  promise:{label:'对方承诺',value:'「这周走完流程」',conf:.78},
+  blocker:{label:'当前卡点',value:'对方说在走流程，已 5 天没下文',conf:.85}
+}
+
+const TONES = [
+  {id:0,name:'轻提醒',cost:'1/5',
+   text:'{client}好，打扰一下～ 品牌视觉方案终稿那边，9/12 的账期到这周刚好满 18 天了，怕您那边流程卡着没看到，跟您确认一下进度哈。',
+   feel:'像善意提醒，不施压；若对方真在走流程，会顺手推进',
+   replies:[
+     {q:'「最近忙」',a:'理解，不急～ 方便的话帮我看一眼大概哪天能走完，我这边好安排收尾。'},
+     {q:'「再等等」',a:'好，那我先记到 X 月 X 日，到时再跟您确认，不打扰您。'},
+     {q:'不回复',a:'3 天后升到「事务重申」，不追问第二遍。'}]},
+  {id:1,name:'事务重申',cost:'2/5',
+   text:'{client}好，跟您对一下账：品牌视觉方案终稿 9/12 到期，金额 ¥{amount}，上周五您说这周走流程。想确认下这周能否安排，我把收款单一起发您，方便时直接扫就行。',
+   feel:'把事实摆清楚但不追责，同时递上付款入口，降低对方动作成本',
+   replies:[
+     {q:'「流程还没好」',a:'明白，那麻烦帮我看一下卡在哪个环节，需要我补什么材料随时说。'},
+     {q:'「下周吧」',a:'可以，那我按 X 月 X 日记一下，到时发您收款单，方便直接扫。'},
+     {q:'不回复',a:'再等 3 天，若仍无回应，停在「温和坚定」前先评估关系资本。'}]},
+  {id:2,name:'温和坚定',cost:'4/5',
+   text:'{client}好，这笔 ¥{amount} 的尾款从 9/12 到现在已经 18 天了，期间咱们对齐过两次时间。我这边项目也要收尾，麻烦本周内安排一下；如果流程上还有卡点，您直接告诉我卡在哪，我配合处理。',
+   feel:'明确边界与期限，仍留解释空间；关系成本明显上升',
+   replies:[
+     {q:'「你这催得急」',a:'不好意思让您有压力，主要是项目要结账，咱们把时间定下来就好，不急这一两天也行。'},
+     {q:'「再拖两周」',a:'两周我这边排不开，能不能先安排一半，剩下下次结？'},
+     {q:'不回复',a:'暂停自动建议，转为人工判断是否继续升级。'}]}
+]
+
+const ARCHIVES = [
+  {client:'周工作室',amount:'3,200',state:'已承诺 12/31',overdue:6,pill:'逾期 6 天',cls:''},
+  {client:'禾木科技',amount:'18,000',state:'承诺又拖',overdue:42,pill:'逾期 42 天',cls:'warn'},
+  {client:'阿澈',amount:'1,500',state:'已到账',overdue:0,pill:'已闭环',cls:'grey'}
+]
+
+const BROKEN = [
+  {title:'生成未发',who:'林老师 · ¥8,600',desc:'文案已备好 2 天，一直没发出去',action:'降一档重看 / 换个时机',cls:'warn'},
+  {title:'发了没承诺日',who:'周工作室 · ¥3,200',desc:'11/24 已发出，对方回「尽快」，未钉具体日期',action:'补一句确认日期',cls:'warn'},
+  {title:'承诺又拖',who:'禾木科技 · ¥18,000',desc:'承诺 12/26 付款，已过 5 天',action:'生成事务重申',cls:'danger'}
+]
+
+const RULES = [
+  {text:'账期只写具体日期，不写「月底」「下周」',note:'少一次模糊，就少一次不好意思开口',n:38},
+  {text:'改稿超过 2 轮，先补确认再继续交付',note:'把边界放在交付前，而不是催款时',n:29},
+  {text:'逾期 7 天发第一次轻提醒，文案里不出现「催」字',note:'确认进度而非索要，关系成本最低',n:24},
+  {text:'每次约定都钉具体日期，不收「尽快」',note:'没日期的承诺，等于没闭环',n:17}
+]
+
+const PATTERNS = [
+  {blocker:'对方说「走流程」',tone:'轻提醒 / 事务重申',
+   text:'「怕您那边流程卡着没看到，跟您确认一下进度；我把收款单一起发您，方便时直接扫就行。」',
+   feel:'把催促包装成进度确认 + 递付款入口',n:21,replies:3},
+  {blocker:'对方说「最近忙」',tone:'轻提醒',
+   text:'「理解，不急～ 方便的话帮我看一眼大概哪天能走完，我这边好安排收尾。」',
+   feel:'先接住，再顺势钉一个具体日期',n:16,replies:2},
+  {blocker:'承诺又拖',tone:'事务重申',
+   text:'「咱们对齐过两次时间了，我这边项目也要收尾；如果卡在哪个环节，直接告诉我，我配合处理。」',
+   feel:'摆事实、给台阶、不追责',n:9,replies:3}
+]
+
+const GATE_TABS = [
+  {id:'rules',label:'规则公示',gate:'G2 后开放'},
+  {id:'patterns',label:'措辞经验',gate:'G2 后开放'},
+  {id:'benchmark',label:'匿名基准',gate:'G3 后开放'},
+  {id:'honor',label:'履约荣誉',gate:'G3 后开放'}
+]
+
+const ADMIN_TABS = [
+  {id:'review',label:'复核队列'},
+  {id:'baseline',label:'基线批次'},
+  {id:'config',label:'开关与规则包'},
+  {id:'operations',label:'运营看板'},
+  {id:'staff',label:'员工与权限'},
+  {id:'system',label:'系统运维'},
+  {id:'audit',label:'审计与盐轮换'}
+]
+const ADMIN_ROLES = [
+  {id:'reviewer',name:'复核员',perm:'复核读+审（双人、不可自审） · 批次只读 · 开关无 · 审计只读本人'},
+  {id:'operator',name:'运营',perm:'复核只读 · 批次发布/下线 · 开关与内容处置 · 审计只读'},
+  {id:'auditor',name:'审计员',perm:'全量只读 · 无任何写权限'},
+  {id:'admin',name:'超级管理员',perm:'无默认写权限 · 仅应急提权（双人 + 留痕）'}
+]
+const ADMIN_STAFF = [
+  {ref:'reviewer-01',name:'复核员 A',role:'reviewer',last:'12-31 08:40',active:true},
+  {ref:'reviewer-02',name:'复核员 B',role:'reviewer',last:'12-31 09:12',active:true},
+  {ref:'ops-01',name:'运营 A',role:'operator',last:'12-31 09:30',active:true},
+  {ref:'audit-01',name:'审计 A',role:'auditor',last:'12-30 18:02',active:true}
+]
+const ADMIN_REPORTS = [
+  {id:'rep-003',what:'疑似可反推项目描述',state:'待处置',sla:'剩 3h'},
+  {id:'rep-002',what:'举报：句式带负向引导',state:'待处置',sla:'剩 11h'}
+]
+const ADMIN_REVIEWS = [
+  {id:'p-021',type:'pattern',blocker:'走流程',tone:'轻提醒',
+   body:'「怕您那边流程卡着没看到，跟您确认一下进度；我把收款单一起发您，方便时直接扫就行。」',
+   sla:'剩 6h',reviewers:0,status:'pending'},
+  {id:'r-018',type:'rule',blocker:'规则公示',tone:'—',
+   body:'账期只写具体日期，不写「月底」「下周」；每次约定都钉具体日期。',
+   sla:'剩 14h',reviewers:0,status:'pending'},
+  {id:'p-019',type:'pattern',blocker:'承诺又拖',tone:'事务重申',
+   body:'「咱们对齐过两次时间了，我这边项目也要收尾；如果卡在哪个环节，直接告诉我，我配合处理。」',
+   sla:'已超 1h',reviewers:1,status:'pending'}
+]
+const ADMIN_GATES = [
+  {k:'单指标 n≥20',ok:true,note:'当前批次最小 n=24'},
+  {k:'两维交叉 n≥30',ok:true,note:'当前批次最小 n=31'},
+  {k:'最多二维 · 禁止自定义筛选与下钻',ok:true,note:'dims = blocker_code × overdue_bucket'},
+  {k:'滞后 ≥30 天',ok:true,note:'2026-11 月份桶 → 2026-12-31 批次'},
+  {k:'天数取整 1 天 / 百分比取整 5%',ok:true,note:'已按发布口径取整'},
+  {k:'>90 记 90+ · 未到账右删失',ok:true,note:'days_to_pay 封顶 3 笔'},
+  {k:'互补抑制',ok:false,note:'0-7 与 8-30 互斥桶触发抑制，suppress_flag=1'}
+]
+
+const NOTES = {
+  home:{title:'入口与采集通道',items:[['主入口','截图 → 浮窗 → 相册选图'],['辅入口','长按多选复制 → 文本粘贴'],['复利入口','老客户档案直出'],['降级','极简补录，仅称呼+金额']],
+        cards:[['技术约束','小程序 wx.getClipboardData 只读文本，取不到剪贴板图片；图片必须走 wx.chooseMedia 相册选图。浮窗常驻是为了把路径压到三步内。',''],
+               ['不做的事','不读取聊天记录 / 不自动同步 / 不账号托管 / 不空白表单。录入即建 CRM，违背零录入原则。','red']]},
+  summary:{title:'输入准确率是乘法链第一环',items:[['核对字段','6 项 · 可点改'],['低把握阈值','< 85% 提示'],['中间态','核对后才出措辞']],
+        cards:[['为什么要这道闸','金额或承诺看错一个字，发出去就是社交事故。用户改过的字段即视为已确认，同时回流为识别准确率样本。','amber'],
+               ['对应指标','摘要修改率 > 20% 时，优先修识别而不是修措辞。','']]},
+  decision:{title:'可解释可干预，不做黑箱分',items:[['时机','再等 3 天'],['7日到账','62–74% → 68–79%'],['关系成本','2/5 → 1/5']],
+        cards:[['关系资本上限','历史 2 次按期，建议不超过「事务重申」。选到第三档会给显式风险提示，但不禁止——掌控感在用户手里。','amber'],
+               ['L1 冷启动','区间先取匿名聚合群体先验，个人回款结果只做缓慢收缩，不做过拟合的在线重拟合。','']]},
+  deliver:{title:'付款侧耦合',items:[['一屏两件事','文案 + 收款单'],['动作','复制到剪贴板'],['底线','不代发']],
+        cards:[['把索要变成办理','先备收款单再配一句话，对方付款压到一次点击。文案是 2–4 行微信口语，不是邮件腔。',''],
+               ['明确不做','绝不自动发送。文案只进剪贴板，由用户切回原聊天窗口亲手粘上。','red']]},
+  status:{title:'沉默视为未闭环',items:[['状态','5 段轨道'],['断链','3 处补救'],['闭环','到账 / 升档重发']],
+        cards:[['三处断链','生成未发、发了没承诺日、承诺又拖——各有对应补救，不把「已发出」当成功。','amber'],
+               ['北极星','打开→发出的犹豫时长中位数下降；反证是回款升但关系损伤也升。','']]},
+  account:{title:'身份三层，不设登录墙',items:[['静默登录','wx.login · openid'],['一键授权','按需触发'],['注册表单','永不做']],
+        cards:[['为什么不做登录页','用户卡住的是「该不该催」的情绪门槛，登录墙会把犹豫前置成注册流失。身份在后台静默建立，主流程零打断。',''],
+               ['待钉口径','老客户档案复利 + 跨天状态回流要求数据留存；MVP 建议本机缓存 + openid 识别，G2 后再引入跨设备同步与订阅，需明确本地与云端的边界。','amber']]},
+  community:{title:'沉淀方法，不晒个案',items:[['沉淀单位','情境 → 分寸 → 句式'],['开放顺序','G2 规则 → G3 基准'],['绝对禁止','名单 / 截图 / 负向预警']],
+        cards:[['为什么不做战报社区','一旦允许发「我怎么把某客户催回来了」+ 聊天截图，就同时踩了名誉权与关系红线，圈子会变成挂人墙。经验必须脱敏为可复用句式与自述规则。','red'],
+               ['反哺决策卡','用户收藏的句式与接话预案回流到决策卡；决策卡的结果又贡献给匿名基准。圈子是留存与护城河，不是冷启动前提。',''],
+               ['规则公示化解孤立感','把「我是不是太计较」变成「原来大家都这么定边界」，这是字斟句酌焦虑的真正解药。','amber']]},
+  admin:{title:'独立 Web 管理后台',items:[['部署形态','独立 SPA · /admin 内网域'],['页面','复核 / 基线 / 开关 / 运营 / 员工 / 运维 / 审计'],['权限','内部员工 RBAC + 双人复核']],
+        cards:[['为什么不进小程序','后台含员工权限、运营看板与系统运维，都是面向内部人员的表格批处理与审计留痕；塞进用户端会带来审核与角色混用风险，且四端重复建设。',''],
+               ['数据禁区','只读 agg_* / community_* 与运维表；员工管理只管内部账号，不做 C 端用户 CRUD；无 local_*、无 identity_map × agg_event 联表、无个案原文。','red'],
+               ['分期上线','G1 只做示意；G2 开放复核、开关、运营、员工权限、运维与审计；G3 补基线批次发布与盐轮换告警。','amber']]}
+}
+
+const state = {
+  page:'home', history:[], source:'已有对账摘要',
+  fields:JSON.parse(JSON.stringify(BASE_FIELDS)),
+  tone:1, toastTimer:null, overlay:null,
+  contribute:false, cloudSync:false,
+  communityTab:'rules', adopted:[],
+  adminTab:'review',
+  adminReviews:ADMIN_REVIEWS.map(x=>Object.assign({},x)),
+  adminFlags:{community_enabled:false,projection_enabled:false,benchmark_tab:false},
+  adminBatch:'pending',
+  adminRuleset:'v0.3.2',
+  adminStaff:ADMIN_STAFF.map(x=>Object.assign({},x)),
+  adminReports:ADMIN_REPORTS.map(x=>Object.assign({},x)),
+  adminOutbox:3,
+  adminSaltChecked:false,
+  adminLogs:[
+    {t:'12-31 09:12',who:'reviewer-02',what:'复核通过 p-017（句式 · 双人复核 2/2）'},
+    {t:'12-31 08:40',who:'reviewer-01',what:'复核通过 p-017（句式 · 双人复核 1/2）'},
+    {t:'12-30 17:05',who:'worker',what:'月度盐 2026-11 已到销毁期，待 KMS 销毁并写审计'},
+    {t:'12-30 15:22',who:'ops-01',what:'基线批次 2026-11 生成：闸门校验 6/7 通过'}
+  ]
+}
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function toneText(t){
+  return t.text.replace(/\{client\}/g,state.fields.client.value||'林老师')
+               .replace(/\{amount\}/g,state.fields.amount.value||'8,600')
+}
+function toast(msg){
+  const old=document.getElementById('pbToast');if(old)old.remove();
+  const el=document.createElement('div');el.id='pbToast';el.className='toast';el.textContent=msg;
+  const host=state.page==='admin'?document.getElementById('adminWrap'):document.querySelector('.phone');
+  host.appendChild(el);
+  clearTimeout(state.toastTimer);
+  state.toastTimer=setTimeout(()=>el.remove(),1800);
+}
+function go(page){
+  if(page===state.page)return;
+  state.history.push(state.page);state.page=page;
+  document.getElementById('screen').scrollTop=0;render();
+}
+function back(){
+  if(state.overlay){closeOverlay();return}
+  if(!state.history.length)return;
+  state.page=state.history.pop();render();
+}
+function closeOverlay(){state.overlay=null;document.getElementById('overlay').innerHTML=''}
+
+function showOverlay(html){
+  state.overlay=true;
+  document.getElementById('overlay').innerHTML='<div class="mask" data-act="close-mask">'+html+'</div>';
+}
+
+function openShots(){
+  showOverlay(`
+    <div class="sheet" onclick="event.stopPropagation()">
+      <h3>从相册选一张聊天截图</h3>
+      <div class="sub">只把需要的那一屏带进来，隐私由你自己裁</div>
+      <div class="shot" data-act="pick-shot" data-shot="1"><div class="shot-preview">
+        <b>与林老师的聊天 · 今天</b>
+        <div class="mini-chat">我：品牌视觉方案终稿已发您，账期是 9/12 哈<br/>林老师：收到，这周走完流程～</div>
+      </div></div>
+      <div class="shot" data-act="pick-shot" data-shot="2"><div class="shot-preview">
+        <b>与林老师的聊天 · 11/24</b>
+        <div class="mini-chat">林老师：发票和合同我这边对一下，这周安排<br/>我：好，到时候我把收款单发您</div>
+      </div></div>
+      <div class="sheet-note">真实路径：wx.chooseMedia 从相册选图。小程序无法读取剪贴板里的图片，也不读取聊天记录。</div>
+      <button class="btn btn-ghost" data-act="close-mask">取消</button>
+    </div>`)
+}
+function openClipboard(){
+  showOverlay(`
+    <div class="sheet" onclick="event.stopPropagation()">
+      <h3>粘贴聊天文字</h3>
+      <div class="sub">从微信长按多选复制后，在这里粘贴</div>
+      <div class="clip-box">林老师：收到，这周走完流程～<br/>我：好的，品牌视觉方案终稿 9/12 到期，金额 ¥8,600，方便时我把收款单发您<br/>林老师：好，走完我转你</div>
+      <button class="btn btn-primary" data-act="confirm-clip">粘贴并解析</button>
+      <div class="sheet-note">真实路径：wx.getClipboardData 读取纯文本，比选图更轻、隐私更可控。</div>
+      <button class="btn btn-ghost" data-act="close-mask">取消</button>
+    </div>`)
+}
+
+function renderHome(){
+  return `
+  <div class="float-note"><span class="fn-left"><i></i>浮窗常驻 · 不读取聊天记录 · 绝不代发</span><span class="acct-link" data-act="go" data-page="account">身份与隐私 ›</span></div>
+  <div class="hero"><div class="eyebrow">收款对话 · 决策层</div>
+    <div class="title">不用急着措辞，<br/>先把情况核清楚</div>
+    <div class="sub">只帮你想清楚该不该催、用什么分寸，发与不发都在你手里。</div></div>
+
+  <div class="card pending tap" data-act="go" data-page="summary">
+    <div class="row between"><span class="eyebrow">最近一笔 · 待判断</span><span class="muted">逾期 18 天</span></div>
+    <div class="row between amt-line"><span class="client">林老师</span><span class="amount">¥8,600</span></div>
+    <div class="sub">品牌视觉方案终稿 · 账期 9月12日</div>
+    <div class="promise">对方承诺 「这周走完流程」</div>
+    <div class="row between foot"><span class="pill">已备对账摘要</span><span class="go">核对并看建议 →</span></div>
+  </div>
+
+  <div class="section-label">怎么把情况带进来</div>
+  <div class="card entry main tap" data-act="shots">
+    <div class="entry-icon">图</div><div class="entry-body">
+      <div class="entry-title">聊天截图解析 <span class="pill">主入口</span></div>
+      <div class="sub">截图后从这里选图，可只框那一屏</div></div><span class="arrow">›</span></div>
+  <div class="card entry tap" data-act="clip">
+    <div class="entry-icon soft">文</div><div class="entry-body">
+      <div class="entry-title">粘贴聊天文字</div>
+      <div class="sub">微信长按多选复制，不愿给图时用这条</div></div><span class="arrow">›</span></div>
+  <div class="card entry tap" data-act="quick">
+    <div class="entry-icon soft">简</div><div class="entry-body">
+      <div class="entry-title">极简补录 <span class="muted">降级</span></div>
+      <div class="sub">只填称呼和金额，其余留空走保守档位</div></div><span class="arrow">›</span></div>
+
+  <div class="section-label">老客户档案 · 第二笔起直接出建议</div>
+  <div class="card archive-card">
+    ${ARCHIVES.map(a=>`<div class="archive tap" data-act="archive" data-client="${esc(a.client)}">
+      <div><div class="archive-name">${esc(a.client)} <span class="muted">· ¥${esc(a.amount)}</span></div>
+      <div class="muted">${esc(a.state)}</div></div>
+      <span class="pill ${a.cls}">${esc(a.pill)}</span></div>`).join('')}
+  </div>
+  <div class="bottom-row">
+    <div class="card bottom-link tap" data-act="go" data-page="status"><span>状态回流 · 三处断链</span><span class="arrow">›</span></div>
+    <div class="card bottom-link tap" data-act="go" data-page="community"><span>同行圈子 · 沉淀经验</span><span class="arrow">›</span></div>
+  </div>`
+}
+
+function renderSummary(){
+  const keys=Object.keys(state.fields)
+  const low=keys.filter(k=>state.fields[k].conf>0&&state.fields[k].conf<.85).length
+  return `
+  <div class="top-tip"><div class="tip-title">对账摘要 · 先核对 5 秒</div>
+    <div class="sub">识别可能出错，确认后才生成措辞。这一屏不会发出任何消息。</div></div>
+  <div class="card">
+    <div class="row between" style="margin-bottom:8px"><span class="eyebrow">来源</span><span class="pill">${esc(state.source)}</span></div>
+    ${keys.map(k=>{const f=state.fields[k];const isLow=f.conf>0&&f.conf<.85;
+      const confText=f.conf>0?(Math.round(f.conf*100)+'% 把握'):'手工填写';
+      return `<div class="field"><div class="row between"><span class="lbl">${f.label}</span>
+        <span class="conf ${isLow?'low':''}" id="conf-${k}">${isLow?'请确认 · ':''}${confText}</span></div>
+        <input class="f-input" data-field="${k}" value="${esc(f.value)}" placeholder="点击补充"></div>`
+    }).join('')}
+    ${low?`<div class="notice" id="lowNotice">有 ${low} 项识别把握较低，建议核对后再往下走。</div>`:''}
+  </div>
+  <div class="card soft-card"><div class="eyebrow">为什么有这一步</div>
+    <div class="sub" style="margin-top:5px">金额或承诺看错一个字，发出去就是社交事故。核对是给用户留的最后一道闸。</div></div>
+  <button class="btn btn-primary" data-act="confirm-summary">核对无误，看建议</button>
+  <button class="btn btn-ghost" data-act="back">返回</button>`
+}
+
+function renderDecision(){
+  const t=TONES[state.tone]
+  const cap=1
+  return `
+  <div class="hero" style="margin:2px 2px 16px"><div class="eyebrow">决策卡 · 可解释，可干预</div>
+    <div class="title">建议：再等 3 天</div>
+    <div class="sub">对方 5 天前明确说「这周走流程」，尚在自述窗口内；再等 3 天不增加关系成本，7 日到账区间反而更高。</div></div>
+  <div class="card compare"><div class="eyebrow">同一笔，两种时机的对照</div>
+    <div class="cmp-row">
+      <div class="cmp-col"><div class="cmp-name">现在发</div><div class="cmp-num">62%–74%</div>
+        <div class="muted">7 日到账 · 关系成本 2/5</div></div>
+      <div class="cmp-col picked"><div class="cmp-name">再等 3 天</div><div class="cmp-num">68%–79%</div>
+        <div class="muted">7 日到账 · 关系成本 1/5</div></div>
+    </div>
+    <div class="muted" style="margin-top:10px">区间来自同档位匿名聚合，非黑箱关系分</div>
+  </div>
+  <div class="capital"><span class="pill warn">关系资本</span>
+    <span>历史 2 次按期付款，建议档位不超过「事务重申」</span></div>
+  <div class="section-label">选一档分寸</div>
+  <div class="tone-tabs">
+    ${TONES.map((x,i)=>`<div class="tone-tab ${i===state.tone?'active':''} ${i>cap?'over':''}" data-act="tone" data-tone="${i}">
+      ${x.name}<small>成本 ${x.cost}</small></div>`).join('')}
+  </div>
+  <div class="card">
+    <div class="row between"><span class="eyebrow">微信口语文案 · 2–4 行</span>
+      <span class="pill ${t.cost==='4/5'?'danger':''}">关系成本 ${t.cost}</span></div>
+    <div class="bubble">${esc(toneText(t))}</div>
+    <div class="block"><div class="eyebrow">对方读感预演</div><div class="sub" style="margin-top:4px">${esc(t.feel)}</div></div>
+    <div class="block"><div class="eyebrow">接话预案</div>
+      ${t.replies.map(r=>`<div class="reply"><div class="rq">${esc(r.q)}</div><div class="ra">${esc(r.a)}</div></div>`).join('')}
+    </div>
+    ${state.tone>cap?'<div class="warn-box">这一档超出该客户关系资本上限，发出后关系损伤风险明显升高。</div>':''}
+  </div>
+  <button class="btn btn-primary" data-act="copy-send">复制文案 + 收款单一起发</button>
+  <button class="btn btn-ghost" data-act="hold">先别催，记一笔</button>
+  <div class="muted bottom-note">绝不自动发送 · 措辞只进剪贴板，由你亲自发出</div>`
+}
+
+function renderDeliver(){
+  const t=TONES[state.tone]
+  return `
+  <div class="hero" style="margin:2px 2px 16px"><div class="eyebrow">送达 · 一屏两件事</div>
+    <div class="title" style="font-size:19px">文案和付款入口，一起递过去</div>
+    <div class="sub">把「索要」变成「办理」，对方付款压到一次点击。</div></div>
+  <div class="card"><div class="eyebrow">① 文案已复制到剪贴板</div>
+    <div class="bubble">${esc(toneText(t))}</div>
+    <button class="btn btn-ghost" style="margin:0" data-act="copy-only">再复制一次</button></div>
+  <div class="card">
+    <div class="row between"><span class="eyebrow">② 收款单 · ¥${esc(state.fields.amount.value||'8,600')}</span><span class="pill">微信收款单</span></div>
+    <div class="pay-ticket"><div class="ticket-avatar">${esc((state.fields.client.value||'林').slice(0,1))}</div>
+      <div class="ticket-main"><div class="ticket-name">${esc(state.fields.client.value||'林老师')} 的收款单</div>
+        <div class="ticket-desc">${esc(state.fields.delivery.value||'品牌视觉方案终稿')}</div></div>
+      <div class="ticket-amt">¥${esc(state.fields.amount.value||'8,600')}</div></div>
+    <div class="muted" style="margin-bottom:10px">收款单可先备好，再配一句话；也可与文案同条发出。</div>
+    <button class="btn btn-ghost" style="margin:0" data-act="save-ticket">保存收款单到相册</button>
+  </div>
+  <div class="boundary">不代发、不自动发送。切回微信原聊天窗口，由你亲手粘上并发出。</div>
+  <button class="btn btn-primary" data-act="mark-sent">我已发出 → 记状态</button>`
+}
+
+function renderStatus(){
+  return `
+  <div class="hero" style="margin:2px 2px 16px"><div class="eyebrow">状态回流</div>
+    <div class="title">发了不等于闭环</div><div class="sub">沉默视为未闭环；三处断链各有补救。</div></div>
+  <div class="card"><div class="eyebrow">状态轨道</div><div class="track">
+    <div class="step done">待判断</div><div class="step done">已生成</div><div class="step done">已发出</div>
+    <div class="step">已承诺<small>钉具体日期</small></div><div class="step">已到账 / 升档</div></div></div>
+  <div class="section-label">三处断链 · 现在要处理的</div>
+  ${BROKEN.map(b=>`<div class="card link-card tap" data-act="broken" data-action="${esc(b.action)}">
+    <div class="row between"><span class="link-title">${esc(b.title)}</span><span class="pill ${b.cls}">${esc(b.action)}</span></div>
+    <div class="sub" style="margin-top:4px">${esc(b.who)}</div>
+    <div class="desc">${esc(b.desc)}</div></div>`).join('')}
+  <div class="card soft-card" style="margin-top:14px"><div class="eyebrow">闭环规则</div>
+    <div class="sub" style="margin-top:5px">只有「已到账」或「未到账升档并重新发出」才算关闭一轮；对方未回复、或只回「尽快」而无具体日期，都留在未闭环里。</div></div>`
+}
+
+function renderAccount(){
+  return `
+  <div class="hero" style="margin:2px 2px 16px"><div class="eyebrow">身份与隐私</div>
+    <div class="title" style="font-size:19px">不设登录墙，身份在后台静默建立</div>
+    <div class="sub">你不需要先注册，才能决定要不要催一笔钱。</div></div>
+  <div class="card">
+    <div class="row between"><span class="eyebrow">当前身份</span><span class="pill">已静默识别</span></div>
+    <div class="acct-row" style="margin-top:8px"><div><div class="acct-title">微信 openid</div>
+      <div class="muted">wx.login 后台获取，无弹窗、无表单</div></div><span class="pill grey">本机生效</span></div>
+    <div class="acct-row"><div><div class="acct-title">客户档案与状态</div>
+      <div class="muted">MVP 存本机缓存，不上传原文</div></div><span class="pill grey">仅本机</span></div>
+  </div>
+  <div class="card">
+    <div class="eyebrow">按需授权 · 不拦主流程</div>
+    <div class="acct-row"><div><div class="acct-title">跨设备同步与订阅</div>
+      <div class="muted">需要时在付款/多端场景一键微信授权</div></div>
+      <span class="pill ${state.cloudSync?'':'grey'}" data-act="toggle-sync" style="cursor:pointer">${state.cloudSync?'已开启':'未开启'}</span></div>
+    <div class="acct-row"><div><div class="acct-title">贡献匿名聚合基准</div>
+      <div class="muted">仅白名单字段 · 滞后 30 天 · 滞后发布且 n≥20</div></div>
+      <div class="toggle ${state.contribute?'on':''}" data-act="toggle-contribute"></div></div>
+  </div>
+  <div class="card soft-card"><div class="eyebrow">隐私边界（不是登录条款）</div>
+    <ul class="privacy-list">
+      <li>截图只用于一次性解析，不存聊天原文与截图</li>
+      <li>不存客户姓名、公司、精确金额、精确日期</li>
+      <li>禁止公示欠款人名单与负向风险预警</li>
+      <li>绝不读取聊天记录、绝不代发消息</li>
+    </ul>
+  </div>
+  <div class="card" style="border-style:dashed;background:#FBFAF7">
+    <div class="eyebrow">待钉口径</div>
+    <div class="sub" style="margin-top:5px">档案复利与跨天状态回流要求数据留存。MVP 走本机缓存 + openid；跨设备同步与订阅的边界与留存期限需在数据表规格里定死。</div>
+  </div>
+  <button class="btn btn-ghost" data-act="back">返回</button>`
+}
+
+function checkPublish(text){
+  const hits=[]
+  // 先剔除「关系成本 1/5」这类评分，避免被误判为日期
+  const s=text.replace(/关系成本\s*\d\s*\/\s*\d/g,'')
+  if(/老师|总|工作室|公司|科技|客户名/.test(s))hits.push('客户称呼 / 公司名（可反推身份）')
+  if(/¥\s*\d|\d+\s*[元块万]|\d{3,}/.test(s))hits.push('精确金额')
+  if(/\d{1,2}\s*月\s*\d{1,2}\s*日|\d{1,2}\/\d{1,2}/.test(s))hits.push('精确日期')
+  if(/截图|聊天记录|发票/.test(s))hits.push('聊天 / 发票截图或原文')
+  if(/品牌视觉方案/.test(s))hits.push('可反推的具体交付项目')
+  return hits
+}
+
+function openPublish(){
+  const bad='林老师欠我 8600，9月12日到期，我发了他那张「这周走完流程」的聊天截图，最后催回来了'
+  const good='逾期 7 天先发轻提醒，只确认流程进度并附收款单；对「走流程」类卡点，关系成本约 1 分（满分 5 分）'
+  state.publishText=bad
+  showOverlay(`
+    <div class="sheet" onclick="event.stopPropagation()">
+      <h3>发布前红线校验</h3>
+      <div class="sub">只收自述规则与匿名句式，不收个案战报</div>
+      <textarea class="publish-input" id="pubInput" placeholder="写下你的收款规则或可复用句式">${bad}</textarea>
+      <div id="pubCheck"></div>
+      <div class="row" style="gap:8px">
+        <button class="btn btn-ghost" style="flex:1;margin:0" data-act="pub-rewrite">改成匿名范式</button>
+        <button class="btn btn-primary" style="flex:1" data-act="pub-submit">确认发布</button>
+      </div>
+      <div class="sheet-note">禁止公示欠款人名单、聊天/发票截图、可反推的风险客户预警。发布前逐条机检 + 人工复核。</div>
+    </div>`)
+  refreshPublishCheck()
+}
+function refreshPublishCheck(){
+  const box=document.getElementById('pubCheck')
+  if(!box)return
+  const hits=checkPublish(state.publishText)
+  box.innerHTML=hits.length
+    ?`<div class="check-fail"><b>未通过 · 命中 ${hits.length} 项红线</b><br/>${hits.map(esc).join(' · ')}<br/>请改写为不含实体的规则或句式。</div>`
+    :`<div class="check-pass"><b>通过 · 匿名范式</b><br/>仅含情境、分寸与可复用表达，不含可反推信息。</div>`
+}
+
+function renderCommunity(){
+  const tab=state.communityTab
+  let body=''
+  if(tab==='rules'){
+    body=`
+      <div class="card">
+        <div class="row between"><span class="eyebrow">自述收款规则公示</span><span class="pill">G2 后</span></div>
+        <div class="sub" style="margin-top:6px">把「我是不是太计较」变成「原来大家都这么定边界」。不署名、不评判客户。</div>
+        ${RULES.map((r,i)=>`<div class="rule-item">
+          <div class="row between"><div class="rule-text">${esc(r.text)}</div>
+            <span class="adopt ${state.adopted.includes('r'+i)?'on':''}" data-act="adopt" data-id="r${i}">${state.adopted.includes('r'+i)?'已采用':'我也采用'}</span></div>
+          <div class="rule-note">${esc(r.note)} · ${r.n + (state.adopted.includes('r'+i)?1:0)} 人采用</div>
+        </div>`).join('')}
+      </div>
+      <button class="btn btn-primary" data-act="publish">写我的收款规则</button>`
+  }else if(tab==='patterns'){
+    body=`
+      <div class="card">
+        <div class="row between"><span class="eyebrow">措辞经验库 · 按卡点</span><span class="pill">G2 后</span></div>
+        <div class="sub" style="margin-top:6px">只沉淀可复用句式与接话预案，不含客户、金额与聊天原文。</div>
+      </div>
+      ${PATTERNS.map((p,i)=>`<div class="card">
+        <div class="row between"><span class="eyebrow">${esc(p.blocker)}</span><span class="pill">${esc(p.tone)}</span></div>
+        <div class="pattern-text">${esc(p.text)}</div>
+        <div class="sub">对方读感：${esc(p.feel)}</div>
+        <div class="row between" style="margin-top:10px">
+          <span class="muted">${p.n} 人匿名贡献 · ${p.replies} 条接话预案</span>
+          <span class="adopt ${state.adopted.includes('p'+i)?'on':''}" data-act="adopt" data-id="p${i}">${state.adopted.includes('p'+i)?'已收进预案':'收进我的预案'}</span>
+        </div>
+      </div>`).join('')}
+      <button class="btn btn-primary" data-act="publish">贡献一条句式</button>`
+  }else if(tab==='benchmark'){
+    body=`<div class="locked"><div class="lk-icon">◷</div>
+      <div class="eyebrow">G3 后开放</div>
+      <div class="title" style="font-size:16px;margin:8px 0">匿名聚合基准</div>
+      <div class="sub">中位回款天数 · 7/14/30 日累计到账率 · 关系保全率<br/><br/>
+      单指标 n≥20 · 两维交叉 n≥30 · 滞后 30 天 · 取整发布<br/>
+      禁止自定义筛选与下钻 · 只给群体参照</div>
+      <div class="muted" style="margin-top:14px">当前样本量不足，发布会构成反推风险</div></div>`
+  }else{
+    body=`<div class="locked"><div class="lk-icon">◷</div>
+      <div class="eyebrow">G3 后开放</div>
+      <div class="title" style="font-size:16px;margin:8px 0">正向履约公示</div>
+      <div class="sub">仅展示经客户自愿授权的正向履约记录<br/><br/>
+      荣誉而非羞辱 · 不展示未授权者 · 永不做负向列表</div>
+      <div class="muted" style="margin-top:14px">公示方向反过来，不做欠款人名单</div></div>`
+  }
+  return `
+  <div class="hero" style="margin:2px 2px 14px"><div class="eyebrow">同行圈子 · 原型预览</div>
+    <div class="title" style="font-size:19px">只沉淀方法，不晒个案</div>
+    <div class="sub">把个人的字斟句酌，变成同行的共同惯例。</div></div>
+  <div class="card" style="border-color:#EBD9C2;background:var(--amber-soft);padding:10px 12px;margin-bottom:12px">
+    <div class="muted" style="color:var(--amber)">红线：不公示欠款人名单、聊天/发票截图、可反推的风险客户预警</div>
+  </div>
+  <div class="cm-tabs">
+    ${GATE_TABS.map(t=>`<div class="cm-tab ${tab===t.id?'active':''}" data-act="cm-tab" data-tab="${t.id}">
+      ${t.label}<small>${t.gate}</small></div>`).join('')}
+  </div>
+  ${body}
+  <div class="card soft-card" style="margin-top:14px"><div class="eyebrow">与决策卡的闭环</div>
+    <div class="sub" style="margin-top:5px">收藏的句式与接话预案回到决策卡；每笔回款结果又经匿名白名单贡献给基准。圈子是留存与护城河，不是冷启动前提。</div></div>`
+}
+
+function renderAdmin(){
+  const pending=state.adminReviews.filter(r=>r.status==='pending').length
+  const nav=ADMIN_TABS.map(t=>`<div class="adm-nav-item ${state.adminTab===t.id?'active':''}" data-act="adm-tab" data-tab="${t.id}">
+    <span>${t.label}</span>${t.id==='review'&&pending?`<b>${pending}</b>`:''}</div>`).join('')
+  let body=''
+  if(state.adminTab==='review'){
+    body=`<div class="adm-h">社区复核队列</div>
+      <div class="adm-sub">R1–R6 机检通过后进入 pending；双人复核（2 名 reviewer）+ 24h SLA，approved 后才进入社区。</div>
+      <div class="adm-boundary">数据边界：仅读 community_rule / community_pattern / moderation_audit；无图片上传、无个案原文、无 local_* 查询。</div>
+      ${state.adminReviews.map(r=>`<div class="adm-card">
+        <div class="adm-row">
+          <div class="row" style="gap:7px"><span class="eyebrow">${esc(r.id)} · ${r.type==='pattern'?'句式':'规则'}</span>
+            <span class="pill ${r.status==='approved'?'':'warn'}">${r.status==='approved'?'已通过':r.status==='rejected'?'已驳回':'待复核'}</span></div>
+          <span class="muted" style="color:${r.sla==='已超 1h'?'var(--danger)':'var(--ink3)'}">${esc(r.sla)}</span>
+        </div>
+        <div class="pattern-text">${esc(r.body)}</div>
+        <div class="adm-kv"><b>卡点</b> ${esc(r.blocker)} · <b>语气</b> ${esc(r.tone)} · <b>机检</b> R1–R6 pass · <b>复核</b> ${r.reviewers}/2</div>
+        ${r.status==='pending'?`<div class="row" style="gap:7px;margin-top:10px">
+            <button class="adm-btn primary" data-act="adm-review" data-id="${r.id}" data-decision="approve">${r.reviewers===0?'复核通过（1/2）':'复核通过（2/2）'}</button>
+            <button class="adm-btn danger" data-act="adm-review" data-id="${r.id}" data-decision="reject">驳回</button>
+          </div>`:''}
+      </div>`).join('')}`
+  }else if(state.adminTab==='baseline'){
+    const blocked=ADMIN_GATES.some(g=>!g.ok)
+    body=`<div class="adm-h">基线批次发布闸门</div>
+      <div class="adm-sub">固定批次发布，不做实时查询；快照按 release_batch 不可变存储，异常批次只能下线回滚。</div>
+      <div class="adm-boundary">仅读 agg_event 分桶与 baseline_snapshot；禁止自定义筛选、下钻、个体排名与 identity_map 联表。</div>
+      <div class="adm-card">
+        <div class="adm-row"><span class="eyebrow">release_batch · 2026-11</span>
+          <span class="pill ${state.adminBatch==='published'?'':'warn'}">${state.adminBatch==='published'?'已发布':'待发布'}</span></div>
+        <div class="adm-kv" style="margin-top:6px"><b>released_at</b> 2026-12-31 · <b>dims</b> blocker_code × overdue_bucket · <b>指标</b> median_days / km_7d,14d,30d / relation_keep_rate</div>
+      </div>
+      <div class="adm-card"><div class="eyebrow" style="margin-bottom:6px">发布校验闸门</div>
+        ${ADMIN_GATES.map(g=>`<div class="adm-gate ${g.ok?'':'no'}"><i>${g.ok?'✓':'!'}</i><span><b>${esc(g.k)}</b> · ${esc(g.note)}</span></div>`).join('')}
+      </div>
+      <div class="adm-card"><div class="eyebrow" style="margin-bottom:6px">预览（每数带 n · 匿名聚合 · 单位「笔」）</div>
+        <div class="adm-kv"><b>走流程 × 0-7</b>：中位 6 天 · km_7d 65% · n=24 · p25/p75 = 4/9 天</div>
+        <div class="adm-kv"><b>走流程 × 8-30</b>：中位 11 天 · km_14d 70% · n=31 · p25/p75 = 8/16 天</div>
+        <div class="adm-kv" style="color:var(--amber)">互补抑制：0-7 与 8-30 同时发布可相减还原细分值，触发 suppress_flag=1</div>
+      </div>
+      ${state.adminBatch==='published'
+        ?`<button class="adm-btn danger" data-act="adm-offline">下线该批次（回滚）</button>`
+        :`<button class="adm-btn primary" data-act="adm-publish">发布批次</button>`}
+      <div class="adm-kv" style="margin-top:8px">${blocked?'闸门未全通过：点击发布将触发校验拒绝并记录审计。':'闸门全部通过，可发布。'}</div>`
+  }else if(state.adminTab==='config'){
+    const flags=[
+      {k:'community_enabled',v:state.adminFlags.community_enabled,d:'规则公示与措辞经验（G2 开启）'},
+      {k:'projection_enabled',v:state.adminFlags.projection_enabled,d:'opt-in 匿名投影（G2 开启）'},
+      {k:'benchmark_tab',v:state.adminFlags.benchmark_tab,d:'匿名基准与履约荣誉（G3 开启）'}
+    ]
+    body=`<div class="adm-h">功能开关与规则包</div>
+      <div class="adm-sub">灰度口径按阶段放量；下发只读带 ETag，异常版本可回滚到上一版。</div>
+      <div class="adm-boundary">管理员独立 SSO + IP 白名单 + 全量操作审计，不与用户静默身份体系共用凭证。</div>
+      ${flags.map(f=>`<div class="adm-card">
+        <div class="adm-row"><div><div class="eyebrow">${f.k}</div><div class="adm-kv">${f.d}</div></div>
+          <div class="toggle ${f.v?'on':''}" data-act="adm-flag" data-key="${f.k}"></div></div>
+      </div>`).join('')}
+      <div class="adm-card">
+        <div class="adm-row"><div><div class="eyebrow">ruleset_version · ${esc(state.adminRuleset)}</div>
+          <div class="adm-kv">R1–R6 机检与端侧 @paybuddy/core 共用规则包版本</div></div>
+          <button class="adm-btn" data-act="adm-rollback">回滚版本</button></div>
+      </div>`
+  }else if(state.adminTab==='operations'){
+    const metrics=[
+      ['北极星 · 打开→发出犹豫中位数','4分12秒 · ↓18%'],
+      ['摘要修改率','14% · ↓3pp（>20% 优先修识别）'],
+      ['复核 SLA 达标率','96% · 24h 内'],
+      ['匿名投影 opt-in 率','31% · 聚合口径'],
+      ['投影拒绝率 / 闸门抑制','0.8% / 1 项']
+    ]
+    body=`<div class="adm-h">运营看板</div>
+      <div class="adm-sub">跟踪到账 × 关系保全与社区健康度；指标全部为匿名聚合，不做用户明细与个案排名。</div>
+      <div class="adm-boundary">仅读聚合指标与社区举报；不含用户列表、个案原文与 identity_map 联表。</div>
+      <div class="adm-card"><div class="eyebrow" style="margin-bottom:6px">核心指标（近 30 天 · 匿名聚合）</div>
+        ${metrics.map(m=>`<div class="adm-gate"><i>✓</i><span><b>${esc(m[0])}</b> · ${esc(m[1])}</span></div>`).join('')}
+      </div>
+      <div class="adm-card"><div class="adm-row"><span class="eyebrow">举报与内容处置</span>
+          <span class="pill warn">${state.adminReports.filter(r=>r.state==='待处置').length} 待处置</span></div>
+        ${state.adminReports.map(r=>`<div class="adm-gate">
+          <i>${r.state==='待处置'?'!':'✓'}</i><span><b>${esc(r.id)}</b> · ${esc(r.what)}（${esc(r.state)} · ${esc(r.sla)}）</span>
+          ${r.state==='待处置'?`<button class="adm-btn danger" data-act="adm-report" data-id="${r.id}">下架</button>`:''}</div>`).join('')}
+      </div>
+      <div class="row" style="gap:7px">
+        <button class="adm-btn" data-act="adm-tab" data-tab="config">功能开关与规则包</button>
+        <button class="adm-btn" data-act="adm-tab" data-tab="baseline">基线批次闸门</button>
+      </div>`
+  }else if(state.adminTab==='staff'){
+    body=`<div class="adm-h">内部员工与权限</div>
+      <div class="adm-sub">只管内部员工（企业 IdP/OIDC + MFA），不含任何 C 端用户；职责分离，提权双人审批并写审计。</div>
+      <div class="adm-boundary">不做 C 端用户管理：无用户列表、按 uid 查个案、封禁或代改同意；删除权由用户端自行触发。</div>
+      <div class="adm-card"><div class="eyebrow" style="margin-bottom:6px">角色权限矩阵（RBAC）</div>
+        ${ADMIN_ROLES.map(r=>`<div class="adm-gate"><i>✓</i><span><b>${esc(r.name)}</b> · ${esc(r.perm)}</span></div>`).join('')}
+      </div>
+      <div class="adm-card"><div class="adm-row"><span class="eyebrow">员工账号 · ${state.adminStaff.filter(s=>s.active).length} 启用</span>
+          <button class="adm-btn" data-act="adm-staff-add">新增员工</button></div>
+        ${state.adminStaff.map(s=>`<div class="adm-gate">
+          <i>${s.active?'✓':'!'}</i><span><b>${esc(s.ref)}</b> · ${esc(s.name)} · SSO+MFA · 最近 ${esc(s.last)}</span>
+          <div class="toggle ${s.active?'on':''}" data-act="adm-staff-toggle" data-ref="${esc(s.ref)}"></div></div>`).join('')}
+      </div>
+      <div class="adm-kv">权限变更双人审批；超级管理员无默认写权限，临时提权需留痕。</div>`
+  }else if(state.adminTab==='system'){
+    const sys=[
+      ['api · /healthz /readyz','2/2 healthy · P95 142ms',true],
+      ['worker · 批任务选主','1 主 / 0 备 · Redis 锁正常',true],
+      ['event_outbox 积压',state.adminOutbox+' 条待发布 · 重试中',state.adminOutbox===0],
+      ['月度盐 2026-11 到期',state.adminSaltChecked?'已核对：待 KMS 销毁并告警':'2026-12-31 待销毁 · 未核对',state.adminSaltChecked],
+      ['每日加密备份','12-30 已完成 · 保留 30 天',true],
+      ['入口日志脱敏检查','无 ¥ / 日期 / 称呼明文',true]
+    ]
+    body=`<div class="adm-h">系统运维</div>
+      <div class="adm-sub">容器健康、批任务、发件箱、盐轮换与备份的可观测视图；只展示聚合运行状态。</div>
+      <div class="adm-boundary">运维只读运行指标；禁止查看请求体、OCR 原文、用户 uid 与个案明细。</div>
+      <div class="adm-card"><div class="eyebrow" style="margin-bottom:6px">运行态（/healthz · /readyz · /metrics）</div>
+        ${sys.map(s=>`<div class="adm-gate ${s[2]?'':'no'}"><i>${s[2]?'✓':'!'}</i><span><b>${esc(s[0])}</b> · ${esc(s[1])}</span></div>`).join('')}
+      </div>
+      <div class="row" style="gap:7px;flex-wrap:wrap">
+        <button class="adm-btn primary" data-act="adm-outbox-retry">重试发件箱</button>
+        <button class="adm-btn" data-act="adm-run-worker">触发批任务（幂等）</button>
+        <button class="adm-btn" data-act="adm-salt-check">核对盐销毁</button>
+      </div>
+      <div class="adm-kv" style="margin-top:8px">所有运维动作写入 admin_audit；异常批次按 release_batch 下线回滚。</div>`
+  }else{
+    body=`<div class="adm-h">审计与月度盐轮换</div>
+      <div class="adm-sub">盐值只存 KMS，本表仅元数据；滞后 30 天后销毁并留不可篡改审计。</div>
+      <div class="adm-boundary">禁止联表：identity_map × agg_event。管理员不可查看 openid、case_fingerprint 明细或任何 local_* 字段。</div>
+      <div class="adm-card"><div class="eyebrow" style="margin-bottom:6px">monthly_salt_meta</div>
+        <div class="adm-kv"><b>2026-11</b> · created_at 2026-11-01 · destroy_after 2026-12-31 · destroyed_at NULL（待销毁） · kms_key_ref kms://pb/salt/2026-11</div>
+        <div class="adm-kv"><b>2026-10</b> · created_at 2026-10-01 · destroy_after 2026-11-30 · destroyed_at 2026-11-30 · kms_key_ref kms://pb/salt/2026-10</div>
+      </div>
+      <div class="adm-card"><div class="eyebrow" style="margin-bottom:6px">操作审计（moderation_audit + admin_audit）</div>
+        ${state.adminLogs.map(l=>`<div class="adm-log"><time>${esc(l.t)}</time><span class="pill grey">${esc(l.who)}</span> ${esc(l.what)}</div>`).join('')}
+      </div>`
+  }
+  return `<div class="admin">
+    <div class="adm-chrome"><div class="adm-dots"><i></i><i></i><i></i></div>
+      <div class="adm-url">https://admin.paybuddy.internal/admin · SSO + IP 白名单</div><span>内网</span></div>
+    <div class="adm-body">
+      <aside class="adm-side">
+        <div class="adm-brand">PayBuddy Admin<small>内部运营 · 独立 Web</small></div>
+        <div class="adm-nav">${nav}</div>
+        <div class="adm-kv" style="padding:14px 8px">与用户端完全隔离<br/>不进小程序 / App</div>
+      </aside>
+      <main class="adm-main">${body}</main>
+    </div></div>`
+}
+function admLog(who,what){
+  state.adminLogs.unshift({t:'12-31 09:41',who,what})
+}
+
+function renderNotes(){
+  const n=NOTES[state.page]
+  document.getElementById('notes').innerHTML=`
+    <h2>本屏设计依据</h2>
+    <div class="note-card">
+      <div class="nc-title"><i></i>${esc(n.title)}</div>
+      ${n.items.map(x=>`<div class="note-metric"><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join('')}
+    </div>
+    ${n.cards.map(c=>`<div class="note-card ${c[2]}"><div class="nc-title"><i></i>${esc(c[0])}</div><p>${esc(c[1])}</p></div>`).join('')}`
+}
+
+function render(){
+  const s=document.getElementById('screen')
+  const isAdmin=state.page==='admin'
+  const map={home:renderHome,summary:renderSummary,decision:renderDecision,deliver:renderDeliver,status:renderStatus,community:renderCommunity,account:renderAccount}
+  if(!isAdmin)s.innerHTML=map[state.page]()
+  document.getElementById('phoneWrap').style.display=isAdmin?'none':''
+  const aw=document.getElementById('adminWrap')
+  aw.style.display=isAdmin?'':'none'
+  if(isAdmin){
+    const oldScroll=aw.querySelector('.adm-main')?.scrollTop||0
+    const oldToast=document.getElementById('pbToast')
+    aw.innerHTML=renderAdmin()
+    const main=aw.querySelector('.adm-main');if(main)main.scrollTop=oldScroll
+    if(oldToast)aw.appendChild(oldToast)
+  }
+  document.getElementById('navTitle').textContent=TITLES[state.page]
+  document.getElementById('navBack').className='nav-back'+(state.history.length?' show':'')
+  document.getElementById('stepList').innerHTML=STEPS.map((x,i)=>
+    `<div class="step-item ${x.id===state.page?'active':''}" data-act="jump" data-page="${x.id}">
+      <span class="step-num">${i+1}</span><span>${x.name}</span></div>`).join('')
+  renderNotes()
+}
+
+async function copy(text){
+  try{await navigator.clipboard.writeText(text);toast('文案已复制到剪贴板')}
+  catch(e){toast('原型环境已模拟复制')}
+}
+
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]')
+  if(!el)return
+  const act=el.dataset.act
+  if(act==='close-mask'&&e.target===el){closeOverlay();return}
+  switch(act){
+    case 'close-mask':closeOverlay();break;
+    case 'shots':openShots();break;
+    case 'clip':openClipboard();break;
+    case 'pick-shot':
+      state.fields=JSON.parse(JSON.stringify(BASE_FIELDS));
+      state.source='聊天截图 OCR'+el.dataset.shot;closeOverlay();go('summary');break;
+    case 'confirm-clip':
+      state.fields=JSON.parse(JSON.stringify(BASE_FIELDS));
+      state.source='粘贴文字解析';closeOverlay();go('summary');break;
+    case 'quick':
+      Object.keys(state.fields).forEach(k=>{state.fields[k].value='';state.fields[k].conf=0});
+      state.source='极简补录';go('summary');break;
+    case 'archive':
+      state.fields.client.value=el.dataset.client;state.tone=1;go('decision');break;
+    case 'go':go(el.dataset.page);break;
+    case 'jump':state.history=[];state.page=el.dataset.page;render();break;
+    case 'back':back();break;
+    case 'confirm-summary':
+      if(!state.fields.client.value.trim()||!state.fields.amount.value.trim()){toast('至少填客户和金额');break}
+      go('decision');break;
+    case 'tone':state.tone=Number(el.dataset.tone);render();break;
+    case 'copy-send':copy(toneText(TONES[state.tone]));setTimeout(()=>go('deliver'),320);break;
+    case 'copy-only':copy(toneText(TONES[state.tone]));break;
+    case 'save-ticket':toast('原型：收款单已备好');break;
+    case 'mark-sent':toast('已记为「已发出」');setTimeout(()=>{state.history=[];state.page='status';render()},550);break;
+    case 'hold':toast('已记为「再等 3 天」');setTimeout(()=>back(),550);break;
+    case 'broken':toast('原型：'+el.dataset.action);break;
+    case 'toggle-contribute':state.contribute=!state.contribute;render();toast(state.contribute?'已加入匿名聚合':'已退出匿名聚合');break;
+    case 'toggle-sync':state.cloudSync=!state.cloudSync;render();toast(state.cloudSync?'原型：模拟一键授权':'已关闭跨设备同步与订阅');break;
+    case 'cm-tab':state.communityTab=el.dataset.tab;render();break;
+    case 'adopt':{
+      const id=el.dataset.id
+      const i=state.adopted.indexOf(id)
+      if(i>=0){state.adopted.splice(i,1);toast('已取消')}else{state.adopted.push(id);toast('已收进我的规则 / 预案')}
+      render();break;
+    }
+    case 'publish':openPublish();break;
+    case 'pub-rewrite':
+      state.publishText='逾期 7 天先发轻提醒，只确认流程进度并附收款单；对「走流程」类卡点，关系成本约 1 分（满分 5 分）'
+      document.getElementById('pubInput').value=state.publishText;refreshPublishCheck();break;
+    case 'pub-submit':
+      if(checkPublish(state.publishText).length){toast('请先改写为匿名范式');break}
+      closeOverlay();toast('已通过红线校验，进入人工复核');break;
+    case 'adm-tab':state.adminTab=el.dataset.tab;render();break;
+    case 'adm-review':{
+      const r=state.adminReviews.find(x=>x.id===el.dataset.id)
+      if(!r)break
+      if(el.dataset.decision==='reject'){
+        r.status='rejected';admLog('reviewer-01','驳回 '+r.id+'（红线或表述风险）');toast(r.id+' 已驳回并写入 moderation_audit')
+      }else{
+        r.reviewers++
+        if(r.reviewers>=2){r.status='approved';admLog('reviewer-02','复核通过 '+r.id+'（双人复核 2/2）');toast(r.id+' 双人复核通过，进入社区')}
+        else{admLog('reviewer-01','复核通过 '+r.id+'（双人复核 1/2）');toast(r.id+' 已完成第 1 位复核，待第 2 位')}
+      }
+      render();break;
+    }
+    case 'adm-publish':
+      if(ADMIN_GATES.some(g=>!g.ok)){
+        admLog('ops-01','批次 2026-11 发布被闸门拒绝：互补抑制触发');
+        toast('闸门拒绝：互补抑制触发，suppress_flag=1');render();break
+      }
+      state.adminBatch='published';admLog('ops-01','发布批次 2026-11');toast('批次已发布');render();break;
+    case 'adm-offline':
+      state.adminBatch='pending';admLog('ops-01','下线批次 2026-11（版本回滚）');toast('批次已下线，客户端按版本回退');render();break;
+    case 'adm-flag':{
+      const k=el.dataset.key
+      state.adminFlags[k]=!state.adminFlags[k]
+      admLog('ops-01','切换开关 '+k+' → '+(state.adminFlags[k]?'true':'false'))
+      render();break;
+    }
+    case 'adm-rollback':
+      state.adminRuleset=state.adminRuleset==='v0.3.2'?'v0.3.1':'v0.3.2'
+      admLog('ops-01','ruleset_version 回滚到 '+state.adminRuleset)
+      toast('已回滚到 '+state.adminRuleset);render();break;
+    case 'adm-report':{
+      const r=state.adminReports.find(x=>x.id===el.dataset.id)
+      if(!r)break
+      r.state='已下架'
+      admLog('ops-01','下架社区内容 '+r.id+'（'+r.what+'）')
+      toast(r.id+' 已下架并记录审计');render();break;
+    }
+    case 'adm-staff-toggle':{
+      const s=state.adminStaff.find(x=>x.ref===el.dataset.ref)
+      if(!s)break
+      if(s.active&&state.adminStaff.filter(x=>x.active).length<=1){toast('至少保留 1 名启用员工');break}
+      s.active=!s.active
+      admLog('admin','员工 '+s.ref+' '+(s.active?'启用':'停用')+'（双人审批）')
+      toast(s.ref+' 已'+(s.active?'启用':'停用'));render();break;
+    }
+    case 'adm-staff-add':{
+      const n=state.adminStaff.filter(x=>x.role==='reviewer').length+1
+      const ref='reviewer-0'+n
+      if(state.adminStaff.some(x=>x.ref===ref)){toast('原型：员工已存在');break}
+      state.adminStaff.push({ref,name:'复核员 '+n,role:'reviewer',last:'12-31 09:41',active:true})
+      admLog('admin','新增员工 '+ref+'（reviewer · SSO+MFA）')
+      toast('已新增 '+ref+'（需双人审批生效）');render();break;
+    }
+    case 'adm-outbox-retry':
+      state.adminOutbox=0
+      admLog('worker','重试 event_outbox，积压清空')
+      toast('发件箱已重试，积压归零');render();break;
+    case 'adm-run-worker':
+      admLog('worker','触发批任务（Redis 分布式锁防重）')
+      toast('批任务已入队（幂等）');render();break;
+    case 'adm-salt-check':
+      state.adminSaltChecked=true
+      admLog('audit-01','核对月度盐 2026-11 到期销毁状态，已发告警')
+      toast('已核对：2026-11 盐待 KMS 销毁');render();break;
+  }
+})
+
+document.getElementById('navBack').addEventListener('click',back)
+document.addEventListener('input',e=>{
+  if(e.target.id==='pubInput'){state.publishText=e.target.value;refreshPublishCheck();return}
+  const f=e.target.dataset.field
+  if(!f)return
+  state.fields[f].value=e.target.value
+  state.fields[f].conf=0
+  const badge=document.getElementById('conf-'+f)
+  if(badge){badge.className='conf';badge.textContent='已核对'}
+  const notice=document.getElementById('lowNotice')
+  if(notice){
+    const rest=Object.keys(state.fields).filter(k=>state.fields[k].conf>0&&state.fields[k].conf<.85).length
+    if(rest===0)notice.remove();else notice.textContent='有 '+rest+' 项识别把握较低，建议核对后再往下走。'
+  }
+})
+render()
+</script>
+</body>
+</html>

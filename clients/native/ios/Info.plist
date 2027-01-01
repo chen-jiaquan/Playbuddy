@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>仅用于选择一张聊天截图并本地识别；图片不会上传或留存。</string>
+  <key>NSUserActivityTypes</key><array><string>com.paybuddy.deliver</string></array>
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+  <key>UILaunchScreen</key><dict/>
+</dict></plist>

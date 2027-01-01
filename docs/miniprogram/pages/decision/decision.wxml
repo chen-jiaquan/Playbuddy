@@ -1,0 +1,71 @@
+<view class="page-wrap">
+  <view class="hero">
+    <view class="eyebrow">决策卡 · 可解释，可干预</view>
+    <view class="title">{{decision.recommendTitle}}</view>
+    <view class="sub">{{decision.reason}}</view>
+  </view>
+
+  <view class="card compare">
+    <view class="row between">
+      <text class="eyebrow">同一笔，两种时机的对照</text>
+      <text class="pill {{provisional ? 'pill-warn' : ''}}">{{provisional ? '待校准的群体先验' : '匿名聚合基准'}}</text>
+    </view>
+    <view class="cmp-row">
+      <view class="cmp-col {{item.picked ? 'picked' : ''}}" wx:for="{{compare}}" wx:key="choice">
+        <view class="cmp-name">{{item.choice === 'now' ? '现在发' : '再等 3 天'}}</view>
+        <view class="cmp-num">{{item.range}}</view>
+        <view class="muted">7 日到账区间 · 关系成本 {{item.cost}} · n={{item.n}}</view>
+      </view>
+    </view>
+    <view class="muted src">{{decision.sample_note}} · 规则包 {{decision.ruleset_version}}</view>
+    <view class="evidence">
+      <text class="mono" wx:for="{{decision.evidence}}" wx:key="*this">{{item}}  </text>
+    </view>
+  </view>
+
+  <view class="capital">
+    <text class="pill pill-warn">关系资本上限</text>
+    <text>{{caseInfo.relationCapitalHint}}</text>
+  </view>
+  <view class="tier-row">
+    <text class="muted">调整关系资本（仅本机）：</text>
+    <text class="tier-btn {{relationTier === item.tier ? 'active' : ''}}" wx:for="{{relationOptions}}" wx:key="tier"
+          data-tier="{{item.tier}}" bindtap="setRelationTier">{{item.label}}</text>
+  </view>
+
+  <view class="section-label">选一档分寸（超上限会提示，但不禁止选择）</view>
+  <view class="tone-tabs">
+    <view class="tone-tab {{selectedTone === index ? 'active' : ''}} {{item.over_cap ? 'over' : ''}}"
+          wx:for="{{tones}}" wx:key="id" data-index="{{index}}" bindtap="selectTone">
+      <text>{{item.name}}</text>
+      <text class="tab-cost">{{item.cost}}</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{currentTone}}">
+    <view class="row between">
+      <text class="eyebrow">微信口语文案 · 2–4 行</text>
+      <text class="pill {{overCap ? 'pill-danger' : ''}}">关系成本 {{currentTone.cost}}</text>
+    </view>
+    <view class="bubble">{{currentTone.text}}</view>
+
+    <view class="block">
+      <view class="eyebrow">对方读感预演</view>
+      <view class="sub">{{currentTone.feel}}</view>
+    </view>
+
+    <view class="block">
+      <view class="eyebrow">接话预案（按触发情境）</view>
+      <view class="reply" wx:for="{{replies}}" wx:key="trigger" wx:for-item="r">
+        <view class="rq">{{r.trigger}}</view>
+        <view class="ra">{{r.reply}}</view>
+      </view>
+    </view>
+
+    <view class="over-warn" wx:if="{{overCap}}">{{decision.over_cap_warning}}</view>
+  </view>
+
+  <button class="btn-primary" bindtap="goDeliver">复制文案 + 收款单一起发</button>
+  <button class="btn-ghost mt" bindtap="hold">先别催，记一笔</button>
+  <view class="muted bottom-note">绝不自动发送 · 措辞只进剪贴板，由你亲自发出</view>
+</view>

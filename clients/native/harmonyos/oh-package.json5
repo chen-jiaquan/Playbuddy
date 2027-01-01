@@ -1,0 +1,13 @@
+{
+  "name": "paybuddy",
+  "version": "1.0.0",
+  "description": "PayBuddy 收款对话 HarmonyOS NEXT 端",
+  "main": "",
+  "author": "",
+  "license": "Private",
+  "dependencies": {},
+  "devDependencies": {
+    "@ohos/hvigor": "5.2.0",
+    "@ohos/hvigor-ohos-plugin": "5.2.0"
+  }
+}

@@ -1,0 +1,535 @@
+{
+  "ruleset_version": "1.0.0",
+  "crypto": {
+    "sha256_abc": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    "hmac_uid": "aa6988eca9ced2c26bcd1d001548386b15ab7cfb55d2ae54df31fa6652a201c5",
+    "case_fingerprint": "e4f66c2904f90a74ba7d519ead3a749debb1859668609c8f74393355332f277c"
+  },
+  "counts": {
+    "cases": 20,
+    "tone_templates": 18,
+    "redlines": 6
+  },
+  "cases": [
+    {
+      "id": "GV-01",
+      "amount": "600",
+      "amount_bucket": "<2k",
+      "overdue_days": 0,
+      "overdue_bucket": "0-7",
+      "term_bucket": "0-7",
+      "blocker_code": "走流程",
+      "inferred_blocker": "走流程",
+      "relation_capital_tier": "low",
+      "recommend_timing": "wait3",
+      "tone_cap": 0,
+      "tone_cap_for_tier": 0,
+      "evidence": [
+        "RULE:promise_window",
+        "BLOCKER:走流程",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:low",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-02",
+      "amount": "8600",
+      "amount_bucket": "2k-1w",
+      "overdue_days": 3,
+      "overdue_bucket": "0-7",
+      "term_bucket": "8-30",
+      "blocker_code": "最近忙",
+      "inferred_blocker": "最近忙",
+      "relation_capital_tier": "mid",
+      "recommend_timing": "wait3",
+      "tone_cap": 1,
+      "tone_cap_for_tier": 1,
+      "evidence": [
+        "RULE:promise_window",
+        "BLOCKER:最近忙",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:mid",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-03",
+      "amount": "32000",
+      "amount_bucket": "1w-5w",
+      "overdue_days": 7,
+      "overdue_bucket": "0-7",
+      "term_bucket": "31-60",
+      "blocker_code": "承诺又拖",
+      "inferred_blocker": "承诺又拖",
+      "relation_capital_tier": "high",
+      "recommend_timing": "wait3",
+      "tone_cap": 2,
+      "tone_cap_for_tier": 2,
+      "evidence": [
+        "RULE:promise_window",
+        "BLOCKER:承诺又拖",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:high",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-04",
+      "amount": "120000",
+      "amount_bucket": ">5w",
+      "overdue_days": 12,
+      "overdue_bucket": "8-30",
+      "term_bucket": "0-7",
+      "blocker_code": "验收未过",
+      "inferred_blocker": "验收未过",
+      "relation_capital_tier": "low",
+      "recommend_timing": "now",
+      "tone_cap": 0,
+      "tone_cap_for_tier": 0,
+      "evidence": [
+        "RULE:acceptance_dispute",
+        "BLOCKER:验收未过",
+        "OVERDUE:8-30",
+        "CAPITAL_TIER:low",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-05",
+      "amount": "600",
+      "amount_bucket": "<2k",
+      "overdue_days": 18,
+      "overdue_bucket": "8-30",
+      "term_bucket": "8-30",
+      "blocker_code": "无回应",
+      "inferred_blocker": "无回应",
+      "relation_capital_tier": "mid",
+      "recommend_timing": "now",
+      "tone_cap": 1,
+      "tone_cap_for_tier": 1,
+      "evidence": [
+        "RULE:acceptance_dispute",
+        "BLOCKER:无回应",
+        "OVERDUE:8-30",
+        "CAPITAL_TIER:mid",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-06",
+      "amount": "8600",
+      "amount_bucket": "2k-1w",
+      "overdue_days": 35,
+      "overdue_bucket": "31-90",
+      "term_bucket": "31-60",
+      "blocker_code": "其他",
+      "inferred_blocker": "其他",
+      "relation_capital_tier": "high",
+      "recommend_timing": "now",
+      "tone_cap": 2,
+      "tone_cap_for_tier": 2,
+      "evidence": [
+        "RULE:overdue_threshold",
+        "BLOCKER:其他",
+        "OVERDUE:31-90",
+        "CAPITAL_TIER:high",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-07",
+      "amount": "32000",
+      "amount_bucket": "1w-5w",
+      "overdue_days": 65,
+      "overdue_bucket": "31-90",
+      "term_bucket": "0-7",
+      "blocker_code": "走流程",
+      "inferred_blocker": "走流程",
+      "relation_capital_tier": "low",
+      "recommend_timing": "now",
+      "tone_cap": 0,
+      "tone_cap_for_tier": 0,
+      "evidence": [
+        "RULE:overdue_threshold",
+        "BLOCKER:走流程",
+        "OVERDUE:31-90",
+        "CAPITAL_TIER:low",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-08",
+      "amount": "120000",
+      "amount_bucket": ">5w",
+      "overdue_days": 95,
+      "overdue_bucket": "90+",
+      "term_bucket": "8-30",
+      "blocker_code": "最近忙",
+      "inferred_blocker": "最近忙",
+      "relation_capital_tier": "mid",
+      "recommend_timing": "now",
+      "tone_cap": 1,
+      "tone_cap_for_tier": 1,
+      "evidence": [
+        "RULE:overdue_threshold",
+        "BLOCKER:最近忙",
+        "OVERDUE:90+",
+        "CAPITAL_TIER:mid",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-09",
+      "amount": "600",
+      "amount_bucket": "<2k",
+      "overdue_days": 0,
+      "overdue_bucket": "0-7",
+      "term_bucket": "31-60",
+      "blocker_code": "承诺又拖",
+      "inferred_blocker": "承诺又拖",
+      "relation_capital_tier": "high",
+      "recommend_timing": "wait3",
+      "tone_cap": 2,
+      "tone_cap_for_tier": 2,
+      "evidence": [
+        "RULE:promise_window",
+        "BLOCKER:承诺又拖",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:high",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-10",
+      "amount": "8600",
+      "amount_bucket": "2k-1w",
+      "overdue_days": 3,
+      "overdue_bucket": "0-7",
+      "term_bucket": "0-7",
+      "blocker_code": "验收未过",
+      "inferred_blocker": "验收未过",
+      "relation_capital_tier": "low",
+      "recommend_timing": "now",
+      "tone_cap": 0,
+      "tone_cap_for_tier": 0,
+      "evidence": [
+        "RULE:acceptance_dispute",
+        "BLOCKER:验收未过",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:low",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-11",
+      "amount": "32000",
+      "amount_bucket": "1w-5w",
+      "overdue_days": 7,
+      "overdue_bucket": "0-7",
+      "term_bucket": "8-30",
+      "blocker_code": "无回应",
+      "inferred_blocker": "无回应",
+      "relation_capital_tier": "mid",
+      "recommend_timing": "now",
+      "tone_cap": 1,
+      "tone_cap_for_tier": 1,
+      "evidence": [
+        "RULE:acceptance_dispute",
+        "BLOCKER:无回应",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:mid",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-12",
+      "amount": "120000",
+      "amount_bucket": ">5w",
+      "overdue_days": 12,
+      "overdue_bucket": "8-30",
+      "term_bucket": "31-60",
+      "blocker_code": "其他",
+      "inferred_blocker": "其他",
+      "relation_capital_tier": "high",
+      "recommend_timing": "wait3",
+      "tone_cap": 2,
+      "tone_cap_for_tier": 2,
+      "evidence": [
+        "RULE:default_wait3",
+        "BLOCKER:其他",
+        "OVERDUE:8-30",
+        "CAPITAL_TIER:high",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-13",
+      "amount": "600",
+      "amount_bucket": "<2k",
+      "overdue_days": 18,
+      "overdue_bucket": "8-30",
+      "term_bucket": "0-7",
+      "blocker_code": "走流程",
+      "inferred_blocker": "走流程",
+      "relation_capital_tier": "low",
+      "recommend_timing": "wait3",
+      "tone_cap": 0,
+      "tone_cap_for_tier": 0,
+      "evidence": [
+        "RULE:promise_window",
+        "BLOCKER:走流程",
+        "OVERDUE:8-30",
+        "CAPITAL_TIER:low",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-14",
+      "amount": "8600",
+      "amount_bucket": "2k-1w",
+      "overdue_days": 35,
+      "overdue_bucket": "31-90",
+      "term_bucket": "8-30",
+      "blocker_code": "最近忙",
+      "inferred_blocker": "最近忙",
+      "relation_capital_tier": "mid",
+      "recommend_timing": "now",
+      "tone_cap": 1,
+      "tone_cap_for_tier": 1,
+      "evidence": [
+        "RULE:overdue_threshold",
+        "BLOCKER:最近忙",
+        "OVERDUE:31-90",
+        "CAPITAL_TIER:mid",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-15",
+      "amount": "32000",
+      "amount_bucket": "1w-5w",
+      "overdue_days": 65,
+      "overdue_bucket": "31-90",
+      "term_bucket": "31-60",
+      "blocker_code": "承诺又拖",
+      "inferred_blocker": "承诺又拖",
+      "relation_capital_tier": "high",
+      "recommend_timing": "now",
+      "tone_cap": 2,
+      "tone_cap_for_tier": 2,
+      "evidence": [
+        "RULE:overdue_threshold",
+        "BLOCKER:承诺又拖",
+        "OVERDUE:31-90",
+        "CAPITAL_TIER:high",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-16",
+      "amount": "120000",
+      "amount_bucket": ">5w",
+      "overdue_days": 95,
+      "overdue_bucket": "90+",
+      "term_bucket": "0-7",
+      "blocker_code": "验收未过",
+      "inferred_blocker": "验收未过",
+      "relation_capital_tier": "low",
+      "recommend_timing": "now",
+      "tone_cap": 0,
+      "tone_cap_for_tier": 0,
+      "evidence": [
+        "RULE:acceptance_dispute",
+        "BLOCKER:验收未过",
+        "OVERDUE:90+",
+        "CAPITAL_TIER:low",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-17",
+      "amount": "600",
+      "amount_bucket": "<2k",
+      "overdue_days": 0,
+      "overdue_bucket": "0-7",
+      "term_bucket": "8-30",
+      "blocker_code": "无回应",
+      "inferred_blocker": "无回应",
+      "relation_capital_tier": "mid",
+      "recommend_timing": "now",
+      "tone_cap": 1,
+      "tone_cap_for_tier": 1,
+      "evidence": [
+        "RULE:acceptance_dispute",
+        "BLOCKER:无回应",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:mid",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-18",
+      "amount": "8600",
+      "amount_bucket": "2k-1w",
+      "overdue_days": 3,
+      "overdue_bucket": "0-7",
+      "term_bucket": "31-60",
+      "blocker_code": "其他",
+      "inferred_blocker": "其他",
+      "relation_capital_tier": "high",
+      "recommend_timing": "wait3",
+      "tone_cap": 2,
+      "tone_cap_for_tier": 2,
+      "evidence": [
+        "RULE:default_wait3",
+        "BLOCKER:其他",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:high",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-19",
+      "amount": "32000",
+      "amount_bucket": "1w-5w",
+      "overdue_days": 7,
+      "overdue_bucket": "0-7",
+      "term_bucket": "0-7",
+      "blocker_code": "走流程",
+      "inferred_blocker": "走流程",
+      "relation_capital_tier": "low",
+      "recommend_timing": "wait3",
+      "tone_cap": 0,
+      "tone_cap_for_tier": 0,
+      "evidence": [
+        "RULE:promise_window",
+        "BLOCKER:走流程",
+        "OVERDUE:0-7",
+        "CAPITAL_TIER:low",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    },
+    {
+      "id": "GV-20",
+      "amount": "120000",
+      "amount_bucket": ">5w",
+      "overdue_days": 12,
+      "overdue_bucket": "8-30",
+      "term_bucket": "8-30",
+      "blocker_code": "最近忙",
+      "inferred_blocker": "最近忙",
+      "relation_capital_tier": "mid",
+      "recommend_timing": "wait3",
+      "tone_cap": 1,
+      "tone_cap_for_tier": 1,
+      "evidence": [
+        "RULE:promise_window",
+        "BLOCKER:最近忙",
+        "OVERDUE:8-30",
+        "CAPITAL_TIER:mid",
+        "PRIOR:G1-PROVISIONAL-2026-11",
+        "RULESET:1.0.0"
+      ],
+      "choices": [
+        "now",
+        "wait3"
+      ]
+    }
+  ]
+}

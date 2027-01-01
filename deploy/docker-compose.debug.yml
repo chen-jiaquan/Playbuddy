@@ -1,0 +1,80 @@
+name: paybuddy
+
+# 一键调试覆盖层：在基础编排之上启用 G2/G3 开关、Node Inspector、宿主调试端口与开发态 KMS。
+# 用法：npm run docker:debug  （等价于 deploy/.env 存在时 docker compose -f docker-compose.yml -f docker-compose.debug.yml up -d --build）
+services:
+  edge:
+    ports:
+      - "${DEBUG_HTTP_PORT:-8081}:80"
+
+  api:
+    environment:
+      NODE_ENV: development
+      COMMUNITY_ENABLED: "true"
+      PROJECTION_ENABLED: "true"
+      ADMIN_ENABLED: "true"
+      ADMIN_BASELINE_PUBLISH: "true"
+      ADMIN_IP_ALLOWLIST: "0.0.0.0/0,::/0"
+      ADMIN_DEV_ROLE: admin
+      KMS_URL: "http://kms:9200"
+      KMS_TOKEN: "${KMS_TOKEN:-dev-only-kms-token}"
+      WECHAT_APPID: "${WECHAT_APPID:-dev_wechat_appid}"
+      WECHAT_SECRET: "${WECHAT_SECRET:-dev_wechat_secret_placeholder}"
+      WECHAT_PAY_MCH_ID: "${WECHAT_PAY_MCH_ID:-}"
+      WECHAT_PAY_CERT_SERIAL: "${WECHAT_PAY_CERT_SERIAL:-}"
+    command: ["node", "--inspect=0.0.0.0:9229", "dist/main.js"]
+    ports:
+      - "${DEBUG_INSPECT_PORT:-9229}:9229"
+    depends_on:
+      kms:
+        condition: service_started
+    read_only: false
+
+  worker:
+    environment:
+      NODE_ENV: development
+      COMMUNITY_ENABLED: "true"
+      PROJECTION_ENABLED: "true"
+      ADMIN_ENABLED: "true"
+      KMS_URL: "http://kms:9200"
+      KMS_TOKEN: "${KMS_TOKEN:-dev-only-kms-token}"
+    depends_on:
+      kms:
+        condition: service_started
+    read_only: false
+
+  # 开发态参考 KMS（仅内存盐，生产必须替换为 KMS/Vault）
+  kms:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+      target: api
+      args:
+        BASE_IMAGE: "${BASE_IMAGE:-node:22-alpine}"
+    restart: unless-stopped
+    environment:
+      PORT: "9200"
+      KMS_TOKEN: "${KMS_TOKEN:-dev-only-kms-token}"
+      SALT_LAG_DAYS: "30"
+    command: ["node", "deploy/kms/server.mjs"]
+    expose:
+      - "9200"
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:9200/v1/salts/2026-01/retrieve',{headers:{authorization:'Bearer '+process.env.KMS_TOKEN}}).then(r=>process.exit(r.status===404?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # 调试时默认不加载重型 PaddleOCR 镜像；需要实机 OCR 时追加 --profile ocr
+  ocr:
+    profiles: ["ocr"]
+
+  postgres:
+    ports:
+      - "${DEBUG_PG_PORT:-5433}:5432"
+
+  redis:
+    ports:
+      - "${DEBUG_REDIS_PORT:-6380}:6379"

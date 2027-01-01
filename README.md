@@ -2,30 +2,70 @@
 
 > 不是催款工具，是关系感知的决策层。成功定义：到账 × 关系保全。
 
-当前仓库包含架构设计、交互原型与部署骨架；应用代码尚未实现，演进路线见 `docs/architecture.md` 第 9 章。
+三条红线：**零录入 · 可解释 · 不代发**。全系统不存在 `auto_send` / `send_message` 字段与接口；文案只进剪贴板，由用户切回原聊天窗口亲手粘上发出。
+
+## 仓库结构
 
 | 目录 | 内容 |
 | --- | --- |
 | `docs/architecture.md` | 系统架构设计（三域数据边界、决策引擎、服务端与 Web 管理后台、Docker 部署、ADR） |
 | `docs/index.html` | Web 交互原型（8 步用户流程 + 独立 Web 管理后台示意） |
-| `docs/miniprogram/` | 微信小程序静态原型 |
-| `docs/spec/` | 三域数据结构 `schema.sql`、字段映射与红线机检 `field-mapping.json` |
-| `deploy/` | Docker Compose、Nginx、数据库初始化与可观测性配置参考 |
+| `docs/miniprogram/` | 微信小程序 G1 可上线实现（7 页面真实内核、加密四表、出站闸门；可直接用微信开发者工具打开） |
+| `docs/spec/` | `schema.sql`、`field-mapping.json`、`ruleset.json`、`openapi.yaml`、冷启动先验、页面/客户端契约与上线前置清单 |
+| `docs/隐私政策.md` | 通用正文 + 小程序/App 平台附录、同意/撤回同意与注销文案（上线前需法务定稿；各平台仅附对应附录） |
+| `docs/开发任务清单.md` | 从可开工骨架到 G1/G2/G3 上线的分阶段开发任务、依赖与验收标准 |
+| `docs/数据库字典.xlsx` | 三域表/字段/枚举/索引/RLS 字典；SQL 变更后运行 `npm run docs:db-dict` 同步 |
+| `packages/core/` | `@paybuddy/core`：零 I/O 共享领域内核（状态机、决策引擎、红线机检、投影闸门、基线闸门、HMAC） |
+| `services/api/` | 模块化单体：`api` / `worker` / `migrate` 三个入口，实现 `/v1/*` 与 `/admin/v1/*` |
+| `services/admin/` | 独立内网管理后台静态 SPA（`edge` 托管，G2 启用） |
+| `clients/` | 本地加密存储与 E2EE 同步库、API 客户端、小程序接入层、三端原生工程/内核移植与商店合规材料 |
+| `deploy/` | Docker Compose、Nginx、KMS/OCR 参考服务、数据库初始化/角色授权、可观测性与灾备脚本 |
 
-## 本地预览原型
+## 本地开工
+
+需要 Node.js 22+（推荐 22 LTS）与 npm 11+。
 
 ```bash
-cd docs
-python -m http.server 8000
-# 浏览器打开 http://localhost:8000/index.html
+npm ci
+npm run build                # 构建内核/API 并打包小程序 CommonJS 内核与 SPI
+npm test                     # 内核 + API + 小程序 + golden vector + 隐私回归测试
+npm run test:miniprogram     # 小程序 7 页面契约、加密落盘、出站抓包与端云联调
+npm run lint
+npm run check:contract       # OpenAPI 契约与红线/不代发静态扫描
+npm run check:native         # 三端 golden vector 对齐与商店合规清单校验
+npm run native:golden        # 规则包变更后重新生成四端共享 golden-vectors.json
+npm run docs:db-dict         # SQL 变更后同步生成 docs/数据库字典.xlsx
+npm run bench:api            # 本地 API 容量基线压测
 ```
 
-## 部署配置参考
+## 一键 Docker 启动与调试
+
+首次运行会自动从 `deploy/.env.example` 生成 `deploy/.env`（随机 `POSTGRES_PASSWORD` / `JWT_SECRET`，已被 `.gitignore` 忽略），并执行迁移与健康检查：
 
 ```bash
-cd deploy
-cp .env.example .env   # 填入真实密钥；.env 已被 .gitignore 忽略
-docker compose config --quiet
+npm run docker:up          # 一键启动：edge/api/worker/postgres/redis/ocr + 自动迁移
+npm run docker:debug       # 一键调试：G2/G3 全开 + Node Inspector 9229 + PG 5433 / Redis 6380 宿主端口
+npm run docker:logs -- api # 跟踪指定服务日志（api/worker/edge/postgres/redis/ocr/kms）
+npm run docker:status      # 查看容器状态
+npm run docker:migrate     # 手动重放数据库迁移（幂等）
+npm run docker:down        # 停止服务
+npm run docker:reset -- --yes  # 清空数据卷并重建（仅本地调试）
 ```
 
-三条红线：零录入 · 可解释 · 不代发。
+`docker:debug` 会启用开发态 KMS 参考服务、`COMMUNITY_ENABLED=true`、`PROJECTION_ENABLED=true`、`ADMIN_ENABLED=true`，默认入口 `http://127.0.0.1:8081`；需要实机 OCR 时追加 `npm run docker:debug -- --profile ocr`。若无法拉取 `node:22-alpine`，在 `deploy/.env` 设置 `BASE_IMAGE` 为可达镜像（如 `docker.m.daocloud.io/library/node:24-alpine`）。
+
+**无 Docker 调试**：本机未启动 Docker daemon 时可直接跑内存驱动 API：
+
+```bash
+npm run dev:api            # http://127.0.0.1:8080/healthz, /readyz, /metrics
+npm run dev:worker         # 独立 Worker 进程
+```
+
+- 原型预览：`cd docs && python3 -m http.server 8000`，打开 `http://localhost:8000/index.html`
+- API 健康检查：`GET /healthz`、`GET /readyz`、`GET /metrics`
+- 接口契约：`docs/spec/openapi.yaml`
+- 实施顺序与上线前置：`docs/spec/ops-readiness.md`
+
+## 开工状态
+
+Phase 1～5 代码侧已全部实现并打勾：小程序 7 页面真实内核与加密四表、opt-in 投影与社区复核闭环、E2EE 跨设备同步、三端原生工程与内核移植、G3 匿名基准切换/回滚与正向履约荣誉、拆机演练脚本均已完成，共 59 项自动化测试通过。`COMMUNITY_ENABLED=false`、`PROJECTION_ENABLED=false`、`ADMIN_ENABLED=false` 为默认安全态。仍需人工定稿与外部实机验收：P0 定稿、P1-11 微信提审、P2-01/03～05/07/09 真实 PG/KMS/OCR/微信凭据与容量实测、P4 三端工具链编译与商店提审、P5 多机部署演练；详见 `docs/开发任务清单.md` 与 `docs/spec/ops-readiness.md`。

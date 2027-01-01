@@ -23,6 +23,11 @@ services:
   redis:
     profiles: ["local-db"]
 
+  # Stage 1/2 自部署 OCR 仍留在应用机（OCR_SELF_HOSTED_URL=http://ocr:8080）；
+  # Stage 3 计算分离时可用 --profile local-ocr 关闭本机引擎，改把该地址指向计算机
+  ocr:
+    profiles: ["local-ocr"]
+
 networks:
   # 单机时 internal 网络完全隔离；分离后需允许应用容器出网访问独立数据机
   # 出网范围由数据机安全组 / VPC 防火墙严格限制到 5432 / 6379

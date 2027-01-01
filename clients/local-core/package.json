@@ -1,0 +1,18 @@
+{
+  "name": "@paybuddy/local-core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "客户端本地加密存储与 API 接入库（域一 local_* 永不上传）",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@paybuddy/core": "1.0.0",
+    "@noble/ciphers": "^2.5.0",
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.0.0"
+  }
+}

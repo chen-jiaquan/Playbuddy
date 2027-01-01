@@ -1,0 +1,23 @@
+{
+  "name": "@paybuddy/api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PayBuddy 模块化单体：api / worker / migrate",
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.2",
+    "@fastify/multipart": "^9.0.3",
+    "@paybuddy/core": "1.0.0",
+    "fastify": "^5.2.0",
+    "ioredis": "^5.4.2",
+    "jose": "^6.0.0",
+    "pg": "^8.13.1",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.10"
+  }
+}

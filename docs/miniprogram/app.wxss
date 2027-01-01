@@ -1,0 +1,136 @@
+page {
+  --bg: #F7F5F0;
+  --card: #FFFFFF;
+  --ink: #202521;
+  --ink-2: #5B625B;
+  --ink-3: #8E958E;
+  --line: #E7E4DC;
+  --accent: #3E6657;
+  --accent-soft: #E9F0EB;
+  --amber: #A8793E;
+  --amber-soft: #F8F0E3;
+  --danger: #9B5B4E;
+  --danger-soft: #F8ECE9;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+.page-wrap {
+  padding: 28rpx 28rpx 60rpx;
+}
+
+.card {
+  background: var(--card);
+  border: 1rpx solid var(--line);
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 24rpx;
+}
+
+.eyebrow {
+  font-size: 22rpx;
+  color: var(--ink-3);
+  letter-spacing: 1rpx;
+}
+
+.title {
+  font-size: 38rpx;
+  font-weight: 600;
+  letter-spacing: -0.5rpx;
+}
+
+.sub {
+  font-size: 24rpx;
+  color: var(--ink-2);
+}
+
+.muted {
+  color: var(--ink-3);
+  font-size: 22rpx;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+}
+
+.between {
+  justify-content: space-between;
+}
+
+.btn-primary {
+  background: var(--accent);
+  color: #FFFFFF;
+  border-radius: 18rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  padding: 22rpx 0;
+  text-align: center;
+  border: none;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--ink-2);
+  border: 1rpx solid var(--line);
+  border-radius: 18rpx;
+  font-size: 26rpx;
+  padding: 20rpx 0;
+  text-align: center;
+}
+
+.pill {
+  display: inline-block;
+  font-size: 20rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.pill-warn {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.pill-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.pill-grey {
+  background: #F0EFEA;
+  color: var(--ink-3);
+}
+
+.empty {
+  padding: 40rpx 24rpx;
+  text-align: center;
+  color: var(--ink-3);
+  font-size: 24rpx;
+}
+
+.mt { margin-top: 20rpx; }
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 22rpx;
+}
+
+.input {
+  border: 1rpx solid var(--line);
+  border-radius: 12rpx;
+  padding: 14rpx 18rpx;
+  margin-top: 12rpx;
+  font-size: 26rpx;
+  background: #FCFBF8;
+}
+
+.section-note {
+  font-size: 22rpx;
+  color: var(--ink-3);
+  margin-top: 14rpx;
+}

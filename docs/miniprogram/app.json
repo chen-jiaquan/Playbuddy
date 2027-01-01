@@ -1,0 +1,20 @@
+{
+  "pages": [
+    "pages/home/home",
+    "pages/summary/summary",
+    "pages/decision/decision",
+    "pages/deliver/deliver",
+    "pages/status/status",
+    "pages/community/community",
+    "pages/account/account"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#F7F5F0",
+    "navigationBarTitleText": "收款对话",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F7F5F0"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

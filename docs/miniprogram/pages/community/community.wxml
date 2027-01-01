@@ -1,0 +1,50 @@
+<view class="page-wrap">
+  <view class="hero">
+    <view class="eyebrow">同行圈子 · G1 按开关隐藏</view>
+    <view class="title">只沉淀方法，不晒个案</view>
+    <view class="sub">把个人的字斟句酌，变成同行的共同惯例。</view>
+  </view>
+
+  <view class="redline">红线：不公示欠款人名单、聊天/发票截图、可反推的风险客户预警</view>
+
+  <block wx:if="{{enabled}}">
+    <view class="cm-tabs">
+      <view class="cm-tab {{tab === item.id ? 'active' : ''}}" wx:for="{{tabs}}" wx:key="id"
+            data-tab="{{item.id}}" bindtap="switchTab">
+        {{item.label}}<text class="gate">{{item.gate}}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="row between"><text class="eyebrow">匿名条目</text><text class="pill">机检 + 双人复核</text></view>
+      <view class="rule-item" wx:for="{{items}}" wx:key="item_id">
+        <view class="row between">
+          <text class="rule-text">{{item.body || item.text || item.honor_tag || item.metric_code}}</text>
+          <text wx:if="{{tab === 'rules' || tab === 'patterns'}}" class="adopt" data-index="{{index}}" bindtap="adoptRule">{{adopted[tab + ':' + index] ? '已采用' : '我也采用'}}</text>
+        </view>
+        <view class="muted">{{item.note || item.sample_note || ''}} · {{item.value_rounded || ''}} {{item.n ? '（n=' + item.n + '）' : ''}}</view>
+        <view wx:if="{{tab === 'rules' || tab === 'patterns'}}" class="row between">
+          <text class="muted">{{item.adopt_count || 0}} 人采用</text>
+          <text class="link-btn" data-index="{{index}}" bindtap="reportItem">举报 ›</text>
+        </view>
+      </view>
+      <view class="empty" wx:if="{{items.length === 0}}">暂无已复核公示条目</view>
+    </view>
+
+    <button wx:if="{{tab === 'rules' || tab === 'patterns'}}" class="btn-primary" bindtap="openPublish">写我的匿名规则 / 句式</button>
+  </block>
+
+  <view class="locked" wx:else>
+    <view class="eyebrow">G1 未开放</view>
+    <view class="lk-title">同行圈子将在 G2 后开放</view>
+    <view class="sub">社区投稿、双人复核与匿名基准依赖人工定稿与服务端开关。</view>
+  </view>
+
+  <view class="pub-box" wx:if="{{publishing}}">
+    <view class="eyebrow">发布前红线校验（R1–R6）</view>
+    <textarea class="pub-input" value="{{pubText}}" bindinput="onPubInput"/>
+    <view class="check-fail" wx:if="{{hits.length > 0}}">未通过 · 命中 {{hits.length}} 项红线：{{hitsText}}</view>
+    <view class="check-pass" wx:else>通过 · 匿名范式，不含可反推信息</view>
+    <button class="btn-primary" bindtap="submitPub">确认投稿</button>
+  </view>
+</view>

@@ -1,0 +1,36 @@
+{
+  "generated_at": "2027-01-01T02:13:59.433Z",
+  "environment": "in-process Fastify + MemoryStore/MemoryRedisRuntime（本地开发机，非生产网络）",
+  "target": {
+    "api_p95_ms": 200,
+    "parse_p95_ms": 2000,
+    "client_decision_ms": 100
+  },
+  "results": [
+    {
+      "label": "GET /v1/capabilities",
+      "requests": 400,
+      "p50_ms": 63.79,
+      "p95_ms": 81.76,
+      "p99_ms": 83.68,
+      "rps": 4692.8
+    },
+    {
+      "label": "GET /v1/ruleset (ETag)",
+      "requests": 400,
+      "p50_ms": 113.46,
+      "p95_ms": 113.76,
+      "p99_ms": 113.81,
+      "rps": 3508.4
+    },
+    {
+      "label": "POST /v1/parse/text",
+      "requests": 400,
+      "p50_ms": 102.72,
+      "p95_ms": 126.17,
+      "p99_ms": 128.05,
+      "rps": 3097.9
+    }
+  ],
+  "verdict": "PASS"
+}

@@ -1,0 +1,94 @@
+<view class="page-wrap">
+  <view class="hero">
+    <view class="eyebrow">身份与隐私</view>
+    <view class="title">不设登录墙，身份在后台静默建立</view>
+    <view class="sub">你不需要先注册，才能决定要不要催一笔钱。</view>
+  </view>
+
+  <view class="card">
+    <view class="row between">
+      <text class="eyebrow">当前身份</text>
+      <text class="pill {{identityReady ? '' : 'pill-grey'}}">{{identityReady ? '已静默识别' : '离线本机可用'}}</text>
+    </view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">微信 openid</view>
+        <view class="muted">wx.login 后台换取，无弹窗、无表单；不获取昵称、头像、手机号</view>
+      </view>
+      <text class="pill grey">仅服务端映射</text>
+    </view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">客户档案与状态</view>
+        <view class="muted">AES-256-GCM 加密存本机，密钥由授权种子与设备特征派生，不上传</view>
+      </view>
+      <text class="pill grey">仅本机</text>
+    </view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">规则包版本</view>
+        <view class="muted">按 ETag 缓存，断网自动回退内置版本</view>
+      </view>
+      <text class="mono">{{rulesetVersion}}</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="eyebrow">按需授权 · 不拦主流程</view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">跨设备同步与订阅</view>
+        <view class="muted">G2 可选；G1 默认关闭，核心决策不依赖</view>
+      </view>
+      <switch checked="{{cloudSync}}" color="#3E6657" bindchange="toggleSync"/>
+    </view>
+    <view wx:if="{{cloudSync}}" class="acct-row">
+      <view>
+        <view class="acct-title">E2EE 同步设置</view>
+        <view class="muted">仅上传密文 blob；服务端不可读、不建索引。已配对 {{deviceCount}} 台设备</view>
+      </view>
+      <text class="link-btn" bindtap="toggleSyncDetail">{{syncDetailOpen ? '收起' : '展开'}}</text>
+    </view>
+    <view wx:if="{{cloudSync && syncDetailOpen}}" class="privacy-list">
+      <view class="row between"><text>一次性配对码</text><text class="link-btn" bindtap="createPairingCode">生成配对码</text></view>
+      <view class="row between"><text>恢复密钥托管</text><text class="link-btn" bindtap="generateRecoveryKey">生成并托管</text></view>
+      <view class="row between">
+        <text>密文留存</text>
+        <picker mode="selector" range="{{[90,180,365]}}" value="{{retentionDays === 90 ? 0 : (retentionDays === 180 ? 1 : 2)}}" bindchange="changeRetention">
+          <text class="link-btn">{{retentionDays}} 天 ›</text>
+        </picker>
+      </view>
+      <view wx:if="{{pairingCode}}" class="mono">最近配对码：{{pairingCode}}（10 分钟内有效）</view>
+    </view>
+    <view class="acct-row">
+      <view>
+        <view class="acct-title">贡献匿名聚合基准</view>
+        <view class="muted">仅白名单字段 · 滞后 30 天 · n≥20 闸门 · 默认关闭</view>
+      </view>
+      <switch checked="{{contribute}}" color="#3E6657" bindchange="toggleContribute"/>
+    </view>
+  </view>
+
+  <view class="card soft-card">
+    <view class="eyebrow">隐私边界（不是登录条款）</view>
+    <view class="privacy-list">
+      <view>· 截图仅用于一次性内存解析，TTL ≤ 60 秒，不存原文与截图</view>
+      <view>· 不存客户姓名、公司、精确金额、精确日期于服务端</view>
+      <view>· 禁止公示欠款人名单与负向风险预警</view>
+      <view>· 绝不读取聊天记录、绝不代发消息</view>
+    </view>
+    <view class="row between mt">
+      <text class="link-btn" bindtap="openPrivacy">阅读隐私政策与同意文案 ›</text>
+      <text class="link-btn" bindtap="openComplaint">投诉与权利行使 ›</text>
+    </view>
+  </view>
+
+  <view class="card dashed">
+    <view class="eyebrow">删除权与注销</view>
+    <view class="sub">本机数据由你自己掌控；服务端仅保存匿名身份映射与同意状态。</view>
+    <button class="btn-ghost mt" bindtap="purgeLocal">一键清除本地数据</button>
+    <button class="btn-ghost mt" bindtap="deleteAccount">注销账号（二次确认）</button>
+  </view>
+
+  <button class="btn-ghost" bindtap="goBack">返回</button>
+</view>

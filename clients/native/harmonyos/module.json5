@@ -1,0 +1,16 @@
+{
+  "module": {
+    "name": "entry",
+    "type": "entry",
+    "requestPermissions": [
+      { "name": "ohos.permission.INTERNET" },
+      { "name": "ohos.permission.NOTIFICATION_CONTROLLER", "reason": "$string:notify_reason", "usedScene": { "abilities": ["EntryAbility"], "when": "inuse" } }
+    ],
+    "abilities": [
+      { "name": "EntryAbility", "srcEntry": "./ets/entryability/EntryAbility.ets", "exported": true, "skills": [{ "entities": ["entity.system.home"], "actions": ["action.system.home"] }] }
+    ],
+    "extensionAbilities": [
+      { "name": "FormAbility", "type": "form", "srcEntry": "./ets/form/FormAbility.ets", "metadata": [{ "name": "ohos.extension.form", "resource": "$profile:form_config" }] }
+    ]
+  }
+}

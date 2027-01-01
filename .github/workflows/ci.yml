@@ -1,0 +1,55 @@
+name: PayBuddy CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test
+      - run: npm run test:miniprogram
+      - run: npm run check:contract
+      - run: npm run check:native
+      - name: Validate compose topology
+        working-directory: deploy
+        env:
+          POSTGRES_PASSWORD: ci-placeholder
+          JWT_SECRET: ci-placeholder-at-least-32-bytes-long
+          GRAFANA_PASSWORD: ci-placeholder
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.split.yml config --quiet
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile observability config --quiet
+
+  # 三端原生编译需 Android SDK / Xcode / DevEco Studio；仓库变量 NATIVE_TOOLCHAIN_READY=true 后启用。
+  native-compile:
+    if: vars.NATIVE_TOOLCHAIN_READY == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            cmd: cd clients/native/android && ./gradlew :app:testDebugUnitTest
+          - os: macos-latest
+            cmd: |
+              brew install xcodegen
+              cd clients/native/ios && xcodegen generate
+              xcodebuild test -project PayBuddy.xcodeproj -scheme PayBuddyTests -destination 'platform=iOS Simulator,name=iPhone 16'
+          - os: macos-latest
+            cmd: echo 'DevEco CLI golden vector test requires HarmonyOS NEXT SDK; run on configured DevEco runner'
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: ${{ matrix.cmd }}
+

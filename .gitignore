@@ -9,8 +9,7 @@ node_modules/
 dist/
 build/
 
-# 本地文档（不提交到 GitHub）
-docs/
+# 架构设计、规范与交互原型均纳入版本管理（docs/ 不得忽略）
 
 # 编辑器与 IDE 数据
 .codebuddy/

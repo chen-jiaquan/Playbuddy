@@ -1,0 +1,429 @@
+openapi: 3.1.0
+info:
+  title: PayBuddy「收款对话」API
+  version: 1.0.0
+  description: >
+    三域边界：服务端仅域二 agg_* 与域三 community_* + 运维表；local_* 永不上传。
+    全系统不存在 auto_send / send_message / sync_chat_history / upload_local_case 端点。
+    错误体统一 {code, message, details?}；写操作要求 Idempotency-Key。
+servers:
+  - url: https://api.paybuddy.example
+    description: 用户端 HTTPS
+  - url: https://admin.paybuddy.internal
+    description: 内网管理后台（仅 VPN/内网可达）
+tags:
+  - name: system
+  - name: user
+  - name: community
+  - name: projection
+  - name: admin
+components:
+  securitySchemes:
+    userBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    adminBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, enum: [UNAUTHORIZED, FORBIDDEN, NOT_FOUND, VALIDATION_FAILED, RATE_LIMITED, PROJECTION_REJECTED, BASELINE_GATE_FAILED, IDEMPOTENCY_CONFLICT, REDLINE_FAILED, FEATURE_DISABLED, DEPENDENCY_UNAVAILABLE, INTERNAL_ERROR] }
+        message: { type: string }
+        details: {}
+    OcrField:
+      type: object
+      required: [key, label, value, confidence]
+      properties:
+        key: { type: string, enum: [client, amount, delivery, dueDate, promise, blocker] }
+        label: { type: string }
+        value: { type: string }
+        confidence: { type: number, minimum: 0, maximum: 1 }
+    ParseResponse:
+      type: object
+      required: [source, fields, ruleset_version, ttl_seconds]
+      properties:
+        source: { type: string, enum: [image_ocr, text_paste] }
+        fields: { type: array, items: { $ref: '#/components/schemas/OcrField' } }
+        provider: { type: string }
+        ruleset_version: { type: string }
+        ttl_seconds: { type: integer, maximum: 60 }
+    AggEventProjection:
+      type: object
+      description: 严格白名单，禁止任何额外 key；case_fingerprint 由服务端按月度 KMS 盐重算
+      required: [event_id, case_fingerprint, contribution_month, amount_bucket, term_bucket, client_type_coarse, overdue_bucket, blocker_code, timing_choice, tone_level, action_params, used_pattern_ids, outcome_code, days_to_pay, relation_damage_score, emitted_flag, opted_in, uploaded_at]
+      additionalProperties: false
+      properties:
+        event_id: { type: string, format: uuid }
+        case_fingerprint: { type: string, pattern: '^[a-f0-9]{64}$' }
+        contribution_month: { type: string, pattern: '^\d{4}-\d{2}$' }
+        amount_bucket: { type: string, enum: ['<2k', '2k-1w', '1w-5w', '>5w'] }
+        term_bucket: { type: string, enum: ['<14d', '14-30d', '31-60d', '>60d'] }
+        client_type_coarse: { type: string, enum: [个人, 小微, 企业] }
+        overdue_bucket: { type: string, enum: ['0-7', '8-30', '31-90', '90+'] }
+        blocker_code: { type: string, enum: [走流程, 最近忙, 承诺又拖, 验收未过, 无回应, 其他] }
+        timing_choice: { type: string, enum: [wait3, now] }
+        tone_level: { type: integer, minimum: 0, maximum: 2 }
+        action_params: { type: string, enum: [with_payment_link, with_receipt, no_link] }
+        used_pattern_ids: { type: array, items: { type: string } }
+        outcome_code: { type: string, enum: [paid, unpaid_escalated, right_censored] }
+        days_to_pay: { type: [integer, 'null'], minimum: 0, maximum: 90 }
+        relation_damage_score: { type: integer, minimum: 1, maximum: 5 }
+        emitted_flag: { type: integer, const: 1 }
+        opted_in: { type: integer, const: 1 }
+        uploaded_at: { type: string, format: date-time }
+paths:
+  /healthz:
+    get: { tags: [system], summary: 进程存活, responses: { '200': { description: ok } } }
+  /readyz:
+    get: { tags: [system], summary: DB/Redis 就绪, responses: { '200': { description: ready }, '503': { description: degraded } } }
+  /metrics:
+    get: { tags: [system], summary: Prometheus 指标, responses: { '200': { description: text/plain } } }
+  /v1/capabilities:
+    get: { tags: [user], summary: 阶段开关与能力清单, responses: { '200': { description: capabilities } } }
+  /v1/auth/silent:
+    post:
+      tags: [user]
+      summary: 静默建立匿名身份
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [platform, credential]
+              properties:
+                platform: { type: string, enum: [wechat, android, ios, harmonyos] }
+                credential: { type: string, minLength: 8, maxLength: 512 }
+      responses: { '200': { description: uid + access_token + refresh_token + expires_in + capabilities } }
+  /v1/auth/refresh:
+    post:
+      tags: [user]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [refresh_token], properties: { refresh_token: { type: string } } }
+      responses: { '200': { description: new tokens }, '401': { description: invalid } }
+  /v1/account:
+    delete:
+      tags: [user]
+      security: [{ userBearer: [] }]
+      summary: 删除权：抹除身份与同意记录
+      responses: { '204': { description: deleted } }
+  /v1/consent:
+    get:
+      tags: [user]
+      security: [{ userBearer: [] }]
+      responses: { '200': { description: opted_in / cloud_sync } }
+    patch:
+      tags: [user]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                opted_in: { type: integer, enum: [0, 1] }
+                cloud_sync: { type: integer, enum: [0, 1] }
+      responses: { '200': { description: updated consent } }
+  /v1/parse/image:
+    post:
+      tags: [user]
+      security: [{ userBearer: [] }]
+      summary: 一次性截图解析（内存 TTL<=60s，不落盘）
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                images: { type: array, items: { type: string, format: binary } }
+      responses: { '200': { description: ParseResponse, content: { application/json: { schema: { $ref: '#/components/schemas/ParseResponse' } } } }, '413': { description: "image exceeds 5MB" } }
+  /v1/parse/text:
+    post:
+      tags: [user]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [text], properties: { text: { type: string, minLength: 1, maxLength: 4000 } } }
+      responses: { '200': { description: ParseResponse } }
+  /v1/ruleset:
+    get:
+      tags: [user]
+      parameters:
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses: { '200': { description: ruleset.json + ETag }, '304': { description: not modified } }
+  /v1/baseline:
+    get:
+      tags: [user]
+      summary: 仅已发布批准快照；禁止自定义筛选与下钻
+      parameters:
+        - { name: blocker_code, in: query, schema: { type: string, enum: [走流程, 最近忙, 承诺又拖, 验收未过, 无回应, 其他] } }
+        - { name: overdue_bucket, in: query, schema: { type: string, enum: ['0-7', '8-30', '31-90', '90+'] } }
+        - { name: baseline_ref, in: query, schema: { type: string } }
+        - { name: If-None-Match, in: header, schema: { type: string } }
+      responses: { '200': { description: released snapshots with n & sample_note + ETag }, '304': { description: not modified }, '400': { description: custom filter forbidden }, '404': { description: baseline_ref offline or missing } }
+  /v1/community/items:
+    get:
+      tags: [community]
+      parameters:
+        - { name: tab, in: query, required: true, schema: { type: string, enum: [rules, patterns, benchmark, honor] } }
+      responses: { '200': { description: anonymous items }, '403': { description: feature disabled } }
+  /v1/community/submissions:
+    post:
+      tags: [community]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, body]
+              properties:
+                type: { type: string, enum: [rule, pattern] }
+                body: { type: string, minLength: 4, maxLength: 1000 }
+                scene_tag: { type: string, maxLength: 32 }
+      responses: { '200': { description: pending or rejected with R1-R6 hits } }
+  /v1/community/adoptions:
+    post:
+      tags: [community]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_type, item_id]
+              properties:
+                item_type: { type: string, enum: [rule, pattern] }
+                item_id: { type: string }
+      responses: { '200': { description: adopt_count } }
+  /v1/community/reports:
+    post:
+      tags: [community]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_type, item_id, reason]
+              properties:
+                item_type: { type: string, enum: [rule, pattern] }
+                item_id: { type: string }
+                reason: { type: string, minLength: 4, maxLength: 300 }
+      responses: { '201': { description: report queued for moderation } }
+  /v1/projections:
+    post:
+      tags: [projection]
+      security: [{ userBearer: [] }]
+      summary: local→agg 唯一入口；双闸门 + 严格白名单 + 幂等
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, minLength: 8 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AggEventProjection' }
+      responses: { '204': { description: accepted or duplicate }, '422': { description: PROJECTION_REJECTED } }
+  /v1/payment-tickets:
+    post:
+      tags: [user]
+      security: [{ userBearer: [] }]
+      summary: 仅生成收款单供展示/保存，绝不代发
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, delivery]
+              properties:
+                amount: { type: string }
+                delivery: { type: string }
+                client_alias: { type: string }
+      responses: { '200': { description: ticket_id / qr_payload / expires_at（仅展示与保存，不代发） } }
+  /v1/sync/blobs:
+    get:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      summary: E2EE 跨设备同步：仅列出不透明密文 blob，需 cloud_sync=1 同意
+      responses: { '200': { description: blobs + retention_days }, '403': { description: cloud_sync consent required } }
+  /v1/sync/blobs/{blob_id}:
+    parameters: [{ name: blob_id, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_.:-]{1,128}$' } }]
+    get:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      responses: { '200': { description: opaque ciphertext envelope }, '404': { description: not found } }
+    put:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ciphertext, nonce]
+              properties:
+                ciphertext: { type: string, format: byte, maxLength: 262144 }
+                nonce: { type: string, format: byte, maxLength: 24 }
+      responses: { '204': { description: stored }, '400': { description: invalid envelope } }
+    delete:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      responses: { '204': { description: deleted } }
+  /v1/sync/pairing-code:
+    post:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      summary: 生成一次性 10 分钟设备配对码（仅哈希落盘）
+      responses: { '200': { description: pairing_code + expires_at } }
+  /v1/sync/devices:
+    get:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      responses: { '200': { description: paired devices (public_key only) } }
+    post:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, public_key, pairing_code]
+              properties:
+                device_id: { type: string, minLength: 4, maxLength: 64 }
+                public_key: { type: string, format: byte, minLength: 40, maxLength: 48 }
+                pairing_code: { type: string, pattern: '^[0-9]{6}$' }
+      responses: { '201': { description: paired }, '403': { description: invalid pairing code } }
+  /v1/sync/devices/{device_id}:
+    delete:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      parameters: [{ name: device_id, in: path, required: true, schema: { type: string } }]
+      responses: { '204': { description: unpaired } }
+  /v1/sync/recovery-key:
+    get:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      responses: { '200': { description: opaque escrow envelope } }
+    put:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ciphertext, nonce]
+              properties:
+                ciphertext: { type: string, format: byte }
+                nonce: { type: string, format: byte }
+      responses: { '204': { description: escrowed } }
+  /v1/sync/retention:
+    get:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      responses: { '200': { description: retention_days in 90/180/365 } }
+    put:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [retention_days]
+              properties: { retention_days: { type: integer, enum: [90, 180, 365] } }
+      responses: { '200': { description: updated retention_days } }
+  /admin/v1/auth/login:
+    post:
+      tags: [admin]
+      summary: 企业 IdP/OIDC + MFA 独立登录（内网 + IP 白名单）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [sso_code, mfa_code], properties: { sso_code: { type: string }, mfa_code: { type: string } } }
+      responses: { '200': { description: admin_token + expires_in + scopes } }
+  /admin/v1/moderation/queue:
+    get: { tags: [admin], security: [{ adminBearer: [] }], parameters: [{ name: item_type, in: query, schema: { type: string, enum: [rules, patterns] } }], responses: { '200': { description: pending items + 24h SLA } } }
+  /admin/v1/moderation/decisions:
+    post:
+      tags: [admin]
+      security: [{ adminBearer: [] }]
+      parameters: [{ name: Idempotency-Key, in: header, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [item_type, item_id, decision]
+              properties:
+                item_type: { type: string, enum: [rule, pattern] }
+                item_id: { type: string }
+                decision: { type: string, enum: [approved, rejected] }
+                reason: { type: string }
+      responses: { '200': { description: review_status + reviewers + audit_id } }
+  /admin/v1/baseline/batches:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: batches + gate_report } } }
+  /admin/v1/baseline/batches/{batch}:
+    get: { tags: [admin], security: [{ adminBearer: [] }], parameters: [{ name: batch, in: path, required: true, schema: { type: string } }], responses: { '200': { description: aggregated metrics only } } }
+  /admin/v1/baseline/batches/{batch}/publish:
+    post: { tags: [admin], security: [{ adminBearer: [] }], parameters: [{ name: batch, in: path, required: true, schema: { type: string } }, { name: Idempotency-Key, in: header, required: true, schema: { type: string } }], responses: { '201': { description: published }, '422': { description: BASELINE_GATE_FAILED } } }
+  /admin/v1/baseline/batches/{batch}/offline:
+    post: { tags: [admin], security: [{ adminBearer: [] }], parameters: [{ name: batch, in: path, required: true, schema: { type: string } }], responses: { '204': { description: offline } } }
+  /admin/v1/flags:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: flags } } }
+    patch: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: updated + audit_id } } }
+  /admin/v1/ruleset/rollback:
+    post: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: ruleset_version + ETag } } }
+  /admin/v1/operations/metrics:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: aggregate metrics only } } }
+  /admin/v1/operations/reports:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: reports metadata } } }
+  /admin/v1/operations/reports/{report_id}/resolve:
+    post: { tags: [admin], security: [{ adminBearer: [] }], parameters: [{ name: report_id, in: path, required: true, schema: { type: string } }], responses: { '200': { description: resolved } } }
+  /admin/v1/community/items/{item_id}/unpublish:
+    post: { tags: [admin], security: [{ adminBearer: [] }], parameters: [{ name: item_id, in: path, required: true, schema: { type: string } }], responses: { '204': { description: unpublished } } }
+  /admin/v1/roles:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: RBAC matrix } } }
+  /admin/v1/staff:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: internal staff only } } }
+    post: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: pending_approval } } }
+  /admin/v1/staff/{reviewer_ref}:
+    patch: { tags: [admin], security: [{ adminBearer: [] }], parameters: [{ name: reviewer_ref, in: path, required: true, schema: { type: string } }], responses: { '200': { description: updated + audit_id } } }
+  /admin/v1/system/health:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: runtime health } } }
+  /admin/v1/system/ocr:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: provider } } }
+    patch: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: provider + audit_id } } }
+  /admin/v1/system/outbox:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: pending / failed / oldest } } }
+  /admin/v1/system/outbox/retry:
+    post: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: requeued + audit_id } } }
+  /admin/v1/system/backups:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: backup metadata } } }
+  /admin/v1/audit:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: audit records } } }
+  /admin/v1/salts:
+    get: { tags: [admin], security: [{ adminBearer: [] }], responses: { '200': { description: salt metadata only, never salt values } } }

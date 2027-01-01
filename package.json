@@ -1,0 +1,54 @@
+{
+  "name": "paybuddy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PayBuddy「收款对话」：关系感知的决策层",
+  "engines": {
+    "node": ">=22.0.0",
+    "npm": ">=10.0.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "services/*",
+    "clients/local-core"
+  ],
+  "scripts": {
+    "build": "node scripts/sync-ruleset.mjs && npm run build -w @paybuddy/core && npm run build -w @paybuddy/local-core && npm run build -w @paybuddy/api && npm run build:miniprogram",
+    "build:miniprogram": "node scripts/build-miniprogram.mjs",
+    "test": "vitest run",
+    "test:miniprogram": "vitest run tests/miniprogram",
+    "test:watch": "vitest",
+    "lint": "eslint packages services clients/local-core clients/miniprogram",
+    "check:contract": "node scripts/check-contract.mjs",
+    "check:native": "node scripts/check-native.mjs",
+    "native:golden": "node scripts/generate-native-golden.mjs",
+    "docs:db-dict": "node scripts/generate-db-dictionary.mjs",
+    "bench:api": "node scripts/bench-api.mjs",
+    "start:api": "node services/api/dist/main.js",
+    "start:worker": "node services/api/dist/worker.js",
+    "migrate": "node services/api/dist/migrate.js",
+    "docker:up": "node scripts/docker.mjs up",
+    "docker:debug": "node scripts/docker.mjs debug",
+    "docker:down": "node scripts/docker.mjs down",
+    "docker:logs": "node scripts/docker.mjs logs",
+    "docker:status": "node scripts/docker.mjs status",
+    "docker:migrate": "node scripts/docker.mjs migrate",
+    "docker:reset": "node scripts/docker.mjs reset",
+    "dev:api": "node scripts/dev.mjs api",
+    "dev:worker": "node scripts/dev.mjs worker"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@noble/ciphers": "^2.5.0",
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.5.1",
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.18.0",
+    "exceljs": "^4.4.0",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.20.0",
+    "vitest": "^3.0.0",
+    "yaml": "^2.7.0"
+  }
+}

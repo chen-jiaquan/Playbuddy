@@ -1,0 +1,271 @@
+{
+  "version": "1.0.0",
+  "product": "收款对话 · 决策层",
+  "generated_at": "2026-12-31",
+  "description": "声明式规则包单一来源：端侧 @paybuddy/core 与服务端共用，按版本 + ETag 下发；与 field-mapping.json 保持一致。",
+  "redlines": {
+    "no_auto_send": true,
+    "forbidden_fields": [
+      "客户姓名 / 称呼 / 公司名",
+      "精确金额",
+      "精确日期（含承诺具体日期）",
+      "聊天原文 / 聊天截图 / 发票截图",
+      "交付项目原文与可反推描述",
+      "城市 / 细分行业",
+      "openid / pseudonym_id / case_fingerprint 在社区公开域",
+      "欠款人名单 / 负向风险客户预警"
+    ]
+  },
+  "fields": {
+    "summary_fields": ["client", "amount", "delivery", "dueDate", "promise", "blocker"],
+    "labels": {
+      "client": "客户称呼",
+      "amount": "金额",
+      "delivery": "交付内容",
+      "dueDate": "账期日期",
+      "promise": "对方承诺",
+      "blocker": "当前卡点"
+    },
+    "required": ["client", "amount"],
+    "low_confidence_threshold": 0.85,
+    "user_confirmed_confidence": 0,
+    "max_text_length": 4000,
+    "max_image_bytes": 5242880
+  },
+  "buckets": {
+    "amount_bucket": ["<2k", "2k-1w", "1w-5w", ">5w"],
+    "term_bucket": ["<14d", "14-30d", "31-60d", ">60d"],
+    "overdue_bucket": ["0-7", "8-30", "31-90", "90+"],
+    "client_type_coarse": ["个人", "小微", "企业"],
+    "relation_capital_tier": ["low", "mid", "high"],
+    "blocker_code": ["走流程", "最近忙", "承诺又拖", "验收未过", "无回应", "其他"],
+    "timing": ["wait3", "now"],
+    "tone_level": [0, 1, 2],
+    "result_code": ["paid", "unpaid_escalated", "still_open"],
+    "outcome_code": ["paid", "unpaid_escalated", "right_censored"],
+    "action_params": ["with_payment_link", "with_receipt", "no_link"]
+  },
+  "decision": {
+    "tone_cap_map": { "low": 0, "mid": 1, "high": 2 },
+    "promise_window_days": 7,
+    "wait3_overdue_buckets": ["0-7", "8-30"],
+    "wait3_blockers": ["走流程", "最近忙", "承诺又拖"],
+    "now_blockers": ["验收未过", "无回应"],
+    "now_overdue_buckets": ["31-90", "90+"],
+    "priority": [
+      "no_response_escalate",
+      "acceptance_dispute",
+      "promise_window",
+      "overdue_threshold",
+      "default_wait3"
+    ],
+    "slow_contraction": {
+      "description": "个人回款结果只对群体先验做缓慢收缩，不做在线重拟合",
+      "weight_per_closed_case": 0.02,
+      "max_personal_weight": 0.2,
+      "cold_start_weight": 0
+    },
+    "over_cap_warning": "这一档超出该客户关系资本上限，发出后关系损伤风险明显升高。",
+    "reason_templates": {
+      "no_response_escalate": "对方持续无回应，继续等待不会增加确定性；建议按当前分寸发出一次事务重申，并钉下具体日期。",
+      "acceptance_dispute": "卡在验收未过，先确认交付与验收清单，再谈账期；直接催款容易把协作问题变成对立。",
+      "promise_window": "对方自述仍在承诺窗口内，尚在走流程；再等 3 天不增加关系成本，7 日到账区间反而更高。",
+      "overdue_threshold": "逾期已进入较久区间，继续等待的边际收益下降；建议现在发出并同步提供付款入口。",
+      "default_wait3": "当前无明确升级信号，再等 3 天可给对方留出办理余量，关系成本更低。"
+    }
+  },
+  "cold_start_priors": {
+    "locked": true,
+    "provisional": true,
+    "baseline_ref": "G1-PROVISIONAL-2026-11",
+    "source_document": "docs/spec/cold-start-prior.md",
+    "sample_note": "G1 保守先验（非真实用户样本，待首个合规匿名批次校准）；展示必须标注「待校准的群体先验」，不得对外宣称统计结论。",
+    "unit": "笔",
+    "note": "now / wait3 各含 7 日到账区间 [low, high]、关系成本 1..5、n；区间按 5% 取整呈现",
+    "rows": [
+      { "blocker_code": "走流程", "overdue_bucket": "0-7", "now": { "km_7d_range": [0.60, 0.70], "relation_cost": 2, "n": 24 }, "wait3": { "km_7d_range": [0.65, 0.75], "relation_cost": 1, "n": 24 } },
+      { "blocker_code": "走流程", "overdue_bucket": "8-30", "now": { "km_7d_range": [0.60, 0.70], "relation_cost": 2, "n": 31 }, "wait3": { "km_7d_range": [0.65, 0.75], "relation_cost": 1, "n": 31 } },
+      { "blocker_code": "走流程", "overdue_bucket": "31-90", "now": { "km_7d_range": [0.50, 0.60], "relation_cost": 3, "n": 22 }, "wait3": { "km_7d_range": [0.40, 0.50], "relation_cost": 2, "n": 22 } },
+      { "blocker_code": "最近忙", "overdue_bucket": "0-7", "now": { "km_7d_range": [0.55, 0.65], "relation_cost": 2, "n": 25 }, "wait3": { "km_7d_range": [0.60, 0.70], "relation_cost": 1, "n": 25 } },
+      { "blocker_code": "最近忙", "overdue_bucket": "8-30", "now": { "km_7d_range": [0.50, 0.60], "relation_cost": 2, "n": 27 }, "wait3": { "km_7d_range": [0.50, 0.60], "relation_cost": 2, "n": 27 } },
+      { "blocker_code": "最近忙", "overdue_bucket": "31-90", "now": { "km_7d_range": [0.45, 0.55], "relation_cost": 3, "n": 21 }, "wait3": { "km_7d_range": [0.35, 0.45], "relation_cost": 2, "n": 21 } },
+      { "blocker_code": "承诺又拖", "overdue_bucket": "0-7", "now": { "km_7d_range": [0.50, 0.60], "relation_cost": 2, "n": 23 }, "wait3": { "km_7d_range": [0.45, 0.55], "relation_cost": 2, "n": 23 } },
+      { "blocker_code": "承诺又拖", "overdue_bucket": "8-30", "now": { "km_7d_range": [0.45, 0.55], "relation_cost": 3, "n": 28 }, "wait3": { "km_7d_range": [0.35, 0.45], "relation_cost": 2, "n": 28 } },
+      { "blocker_code": "承诺又拖", "overdue_bucket": "31-90", "now": { "km_7d_range": [0.35, 0.45], "relation_cost": 4, "n": 20 }, "wait3": { "km_7d_range": [0.25, 0.35], "relation_cost": 3, "n": 20 } },
+      { "blocker_code": "验收未过", "overdue_bucket": "0-7", "now": { "km_7d_range": [0.50, 0.60], "relation_cost": 1, "n": 22 }, "wait3": { "km_7d_range": [0.50, 0.60], "relation_cost": 1, "n": 22 } },
+      { "blocker_code": "验收未过", "overdue_bucket": "8-30", "now": { "km_7d_range": [0.40, 0.50], "relation_cost": 1, "n": 24 }, "wait3": { "km_7d_range": [0.40, 0.50], "relation_cost": 1, "n": 24 } },
+      { "blocker_code": "验收未过", "overdue_bucket": "31-90", "now": { "km_7d_range": [0.35, 0.45], "relation_cost": 2, "n": 20 }, "wait3": { "km_7d_range": [0.30, 0.40], "relation_cost": 1, "n": 20 } },
+      { "blocker_code": "无回应", "overdue_bucket": "0-7", "now": { "km_7d_range": [0.55, 0.65], "relation_cost": 2, "n": 26 }, "wait3": { "km_7d_range": [0.50, 0.60], "relation_cost": 1, "n": 26 } },
+      { "blocker_code": "无回应", "overdue_bucket": "8-30", "now": { "km_7d_range": [0.45, 0.55], "relation_cost": 2, "n": 29 }, "wait3": { "km_7d_range": [0.35, 0.45], "relation_cost": 2, "n": 29 } },
+      { "blocker_code": "无回应", "overdue_bucket": "31-90", "now": { "km_7d_range": [0.35, 0.45], "relation_cost": 3, "n": 21 }, "wait3": { "km_7d_range": [0.25, 0.35], "relation_cost": 2, "n": 21 } },
+      { "blocker_code": "其他", "overdue_bucket": "0-7", "now": { "km_7d_range": [0.55, 0.65], "relation_cost": 2, "n": 24 }, "wait3": { "km_7d_range": [0.55, 0.65], "relation_cost": 1, "n": 24 } },
+      { "blocker_code": "其他", "overdue_bucket": "8-30", "now": { "km_7d_range": [0.45, 0.55], "relation_cost": 2, "n": 26 }, "wait3": { "km_7d_range": [0.45, 0.55], "relation_cost": 2, "n": 26 } },
+      { "blocker_code": "其他", "overdue_bucket": "31-90", "now": { "km_7d_range": [0.35, 0.45], "relation_cost": 3, "n": 20 }, "wait3": { "km_7d_range": [0.30, 0.40], "relation_cost": 2, "n": 20 } },
+      { "blocker_code": "走流程", "overdue_bucket": "90+", "now": { "km_7d_range": [0.35, 0.45], "relation_cost": 4, "n": 20 }, "wait3": { "km_7d_range": [0.25, 0.35], "relation_cost": 3, "n": 20 } },
+      { "blocker_code": "最近忙", "overdue_bucket": "90+", "now": { "km_7d_range": [0.30, 0.40], "relation_cost": 4, "n": 20 }, "wait3": { "km_7d_range": [0.20, 0.30], "relation_cost": 3, "n": 20 } },
+      { "blocker_code": "承诺又拖", "overdue_bucket": "90+", "now": { "km_7d_range": [0.25, 0.35], "relation_cost": 5, "n": 20 }, "wait3": { "km_7d_range": [0.20, 0.30], "relation_cost": 3, "n": 20 } },
+      { "blocker_code": "验收未过", "overdue_bucket": "90+", "now": { "km_7d_range": [0.25, 0.35], "relation_cost": 3, "n": 20 }, "wait3": { "km_7d_range": [0.20, 0.30], "relation_cost": 2, "n": 20 } },
+      { "blocker_code": "无回应", "overdue_bucket": "90+", "now": { "km_7d_range": [0.25, 0.35], "relation_cost": 4, "n": 20 }, "wait3": { "km_7d_range": [0.15, 0.25], "relation_cost": 3, "n": 20 } },
+      { "blocker_code": "其他", "overdue_bucket": "90+", "now": { "km_7d_range": [0.25, 0.35], "relation_cost": 4, "n": 20 }, "wait3": { "km_7d_range": [0.20, 0.30], "relation_cost": 3, "n": 20 } }
+    ]
+  },
+  "tones": {
+    "levels": [
+      { "level": 0, "name": "轻提醒", "tag": "最轻", "relation_cost": 1 },
+      { "level": 1, "name": "事务重申", "tag": "推荐", "relation_cost": 2 },
+      { "level": 2, "name": "温和坚定", "tag": "接近上限", "relation_cost": 4 }
+    ],
+    "placeholders": ["{client}", "{amount}", "{delivery}", "{due_date}", "{overdue_days}", "{promise_text}"],
+    "templates": {
+      "走流程": {
+        "0": {
+          "body": "{client}好，打扰一下～ {delivery}那边，{due_date} 的账期到这周刚好满 {overdue_days} 天了，怕您那边流程卡着没看到，跟您确认一下进度哈。",
+          "reading_preview": "像善意提醒，不施压；若对方真在走流程，会顺手推进",
+          "feel": "善意确认进度，不谈催字"
+        },
+        "1": {
+          "body": "{client}好，跟您对一下账：{delivery} {due_date} 到期，金额 {amount}，上回您说{promise_text}。想确认下这周能否安排，我把收款单一起发您，方便时直接扫就行。",
+          "reading_preview": "把事实摆清楚但不追责，同时递上付款入口，降低对方动作成本",
+          "feel": "事实核对，附办理入口"
+        },
+        "2": {
+          "body": "{client}好，这笔 {amount} 的尾款从 {due_date} 到现在已经 {overdue_days} 天了，期间咱们对齐过两次时间。我这边项目也要收尾，麻烦本周内安排一下；如果流程上还有卡点，您直接告诉我卡在哪，我配合处理。",
+          "reading_preview": "明确边界与期限，仍留解释空间；关系成本明显上升",
+          "feel": "确定边界，保留解释空间"
+        }
+      },
+      "最近忙": {
+        "0": {
+          "body": "{client}好，知道您最近忙，不打扰太多～ {delivery} 的 {amount} 到 {due_date} 已经 {overdue_days} 天了，方便的时候帮我看一眼安排就好。",
+          "reading_preview": "体谅对方节奏，只留一个低负担的确认动作",
+          "feel": "体谅且轻量"
+        },
+        "1": {
+          "body": "{client}好，跟您对一下：{delivery} {due_date} 到期，金额 {amount}，已过 {overdue_days} 天。您方便时帮我定个大概付款日，我把收款单同步发您，省得来回对。",
+          "reading_preview": "把「最近忙」转成具体日期，同时递上付款入口",
+          "feel": "把模糊回复钉成日期"
+        },
+        "2": {
+          "body": "{client}好，{delivery} 这笔 {amount} 从 {due_date} 算起已经 {overdue_days} 天了，之前您提到忙，我理解；不过这边也需要排账，麻烦这周给个明确的付款日，或告诉我需要我配合什么。",
+          "reading_preview": "承认对方处境但明确期限，关系成本较高",
+          "feel": "明确期限，仍给协作空间"
+        }
+      },
+      "承诺又拖": {
+        "0": {
+          "body": "{client}好，轻轻跟一下～ 上次您说{promise_text}，我怕时间对不上，跟您确认下这边的进度哈。",
+          "reading_preview": "只核对上次承诺，不翻旧账，给对方留台阶",
+          "feel": "轻量核对，不追责"
+        },
+        "1": {
+          "body": "{client}好，跟您对一下时间：{delivery} {due_date} 到期、金额 {amount}，您之前说{promise_text}，现在已过 {overdue_days} 天。麻烦确认一个新的具体日期，我按这个日期收尾，收款单一起发您。",
+          "reading_preview": "引用事实与新日期，把反复拖延收敛成一次可执行的约定",
+          "feel": "事实对齐，钉新日期"
+        },
+        "2": {
+          "body": "{client}好，{delivery} 的 {amount} 自 {due_date} 起已 {overdue_days} 天，咱们之前对齐过时间还没落地。我这边需要按确定日期结账，麻烦本周内明确安排；如果确实有卡点，直说就好，我配合处理。",
+          "reading_preview": "明确边界并要求落地，关系成本明显上升",
+          "feel": "边界清晰，留解释窗口"
+        }
+      },
+      "验收未过": {
+        "0": {
+          "body": "{client}好，想跟您确认一下 {delivery} 的验收情况～ 有需要我补的材料随时说，咱们先把交付对齐，账期这块后面按流程走就好。",
+          "reading_preview": "先解决交付与验收，避免把协作争议变成催款对立",
+          "feel": "聚焦验收，关系成本最低"
+        },
+        "1": {
+          "body": "{client}好，{delivery} 的验收我们对齐一下：具体是哪几处需要调整，麻烦列给我，我这边尽快补齐；{due_date} 到期的 {amount} 也一并确认下后续安排，收款单我先备着。",
+          "reading_preview": "并行推进验收与账期确认，不施压但把事项摆清",
+          "feel": "事务化推进，不追责"
+        },
+        "2": {
+          "body": "{client}好，{delivery} 的 {amount} 从 {due_date} 起已 {overdue_days} 天。验收问题我们愿意配合修改，但账期也需要一个明确的安排，麻烦这周约个时间把两边一起定下来。",
+          "reading_preview": "明确验收与付款需同步推进，关系成本上升",
+          "feel": "双线收口，态度坚定"
+        }
+      },
+      "无回应": {
+        "0": {
+          "body": "{client}好，打扰一下～ {delivery} {due_date} 到期的 {amount} 到现在 {overdue_days} 天了，不确定是不是消息没看到，跟您确认一下进度哈。",
+          "reading_preview": "以「怕没看到」起手，给对方台阶，避免质问感",
+          "feel": "低压力试探"
+        },
+        "1": {
+          "body": "{client}好，跟您对一下账：{delivery} {due_date} 到期、金额 {amount}，已过 {overdue_days} 天还没收到回复。方便时确认下安排，我把收款单一起发您，扫码即可。",
+          "reading_preview": "陈述事实并附付款入口，把回复成本降到最低",
+          "feel": "事实清晰，动作简单"
+        },
+        "2": {
+          "body": "{client}好，{delivery} 这笔 {amount} 自 {due_date} 起已 {overdue_days} 天，几次都没能确认安排。麻烦本周内给个明确答复或付款日；若流程上有困难也请直接告诉我，我好安排后续。",
+          "reading_preview": "明确期限并要求答复，关系成本明显上升",
+          "feel": "要求明确答复"
+        }
+      },
+      "其他": {
+        "0": {
+          "body": "{client}好，打扰一下～ {delivery} {due_date} 到期的 {amount} 已过 {overdue_days} 天，跟您确认下这边的进度哈。",
+          "reading_preview": "中性确认进度，不预设对方意图",
+          "feel": "中性提醒"
+        },
+        "1": {
+          "body": "{client}好，跟您对一下账：{delivery} {due_date} 到期，金额 {amount}，已过 {overdue_days} 天。方便时确认下付款安排，我把收款单一起发您。",
+          "reading_preview": "核对事实并附办理入口",
+          "feel": "事务重申"
+        },
+        "2": {
+          "body": "{client}好，{delivery} 这笔 {amount} 从 {due_date} 到现在已经 {overdue_days} 天了，麻烦本周内给个明确安排；若有卡点直接告诉我，我配合处理。",
+          "reading_preview": "明确期限，仍留解释空间",
+          "feel": "温和坚定"
+        }
+      }
+    },
+    "reply_playbooks": [
+      { "trigger": "最近忙", "reply": "理解，不急～ 方便的话帮我看一眼大概哪天能走完，我这边好安排收尾。" },
+      { "trigger": "再等等", "reply": "好，那我先记到具体日期，到时再跟您确认，不打扰您。" },
+      { "trigger": "流程还没好", "reply": "明白，那麻烦帮我看一下卡在哪个环节，需要我补什么材料随时说。" },
+      { "trigger": "下周吧", "reply": "可以，那我按您说的日期记一下，到时发您收款单，方便直接扫。" },
+      { "trigger": "你这催得急", "reply": "不好意思让您有压力，主要是项目要结账，咱们把时间定下来就好，不急这一两天也行。" },
+      { "trigger": "再拖两周", "reply": "两周我这边排不开，能不能先安排一半，剩下下次结？" },
+      { "trigger": "不回复", "reply": "3 天后升到「事务重申」，不追问第二遍；若已达关系资本上限，先评估再决定是否继续。" }
+    ]
+  },
+  "redline_checks": [
+    { "id": "R1", "name": "客户称呼/公司名", "pattern": "老师|总|工作室|公司|科技|客户名" },
+    { "id": "R2", "name": "精确金额", "pattern": "¥\\s*\\d|\\d+\\s*[元块万]|\\d{3,}" },
+    { "id": "R3", "name": "精确日期", "pattern": "\\d{1,2}\\s*月\\s*\\d{1,2}\\s*日|\\d{1,2}\\/\\d{1,2}", "exclude_pattern": "关系成本\\s*\\d\\s*\\/\\s*\\d" },
+    { "id": "R4", "name": "聊天/发票截图或原文", "pattern": "截图|聊天记录|发票" },
+    { "id": "R5", "name": "可反推具体项目", "pattern": "品牌视觉方案" },
+    { "id": "R6", "name": "负向公示", "pattern": "欠款人名单|黑名单|避雷|风险客户预警" }
+  ],
+  "projection_whitelist": [
+    "event_id", "case_fingerprint", "contribution_month", "amount_bucket", "term_bucket",
+    "client_type_coarse", "overdue_bucket", "blocker_code", "timing_choice",
+    "tone_level", "action_params", "used_pattern_ids", "outcome_code",
+    "days_to_pay", "relation_damage_score", "emitted_flag", "opted_in", "uploaded_at"
+  ],
+  "baseline_gate": {
+    "min_n_single": 20,
+    "min_n_two_dims": 30,
+    "max_dims": 2,
+    "lag_days": 30,
+    "rounding": { "days": 1, "percent": 5 },
+    "cap_days": 90,
+    "refresh": "fixed_batch",
+    "suppression": "complementary + extreme_cap",
+    "forbidden": ["custom", "drill_down", "day_week_drilldown", "individual_rank", "client_rank"],
+    "presentation": ["每数带 n", "匿名聚合标识", "以「笔」为单位", "样本偏差声明"]
+  },
+  "state_machine": {
+    "tracks": ["待判断", "已生成", "已发出", "已承诺", "闭环"],
+    "broken_links": [
+      { "id": "BL1", "code": "generated_not_emitted", "state": "已生成", "detect": "emitted_at IS NULL", "remedy": "降一档重看 / 换时机" },
+      { "id": "BL2", "code": "emitted_no_promise_date", "state": "已发出", "detect": "emitted_at IS NOT NULL AND promised_date_exact IS NULL", "remedy": "补一句确认日期" },
+      { "id": "BL3", "code": "promise_overdue_escalated", "state": "已承诺", "detect": "result_code = 'unpaid_escalated'", "remedy": "升档重发并重钉日期" }
+    ],
+    "closing_results": ["paid", "unpaid_escalated"],
+    "silence_is_open": true
+  },
+  "idempotency_ttl_seconds": 86400,
+  "parse_ttl_seconds": 60
+}
