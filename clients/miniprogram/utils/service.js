@@ -58,6 +58,13 @@ function fieldMap(fields) {
   return map;
 }
 
+// 兼容关闭 ES6 转译后的小程序 JSCore（部分基础库无 Object.fromEntries / Array.prototype.flat）
+function confidenceMap(fields) {
+  const map = {};
+  for (const f of fields || []) map[f.key] = f.confidence;
+  return map;
+}
+
 function createPaybuddyService(wx, options = {}) {
   const rt = options.runtime || runtime.createRuntime(wx, options);
   let ruleset = core.DEFAULT_RULESET;
@@ -241,7 +248,7 @@ function createPaybuddyService(wx, options = {}) {
       client_id: CLIENT_ID,
       source_channel: sourceChannel,
       fields: initial.fields,
-      confidence: Object.fromEntries(initial.fields.map((f) => [f.key, f.confidence])),
+      confidence: confidenceMap(initial.fields),
       low_conf_fields: initial.low_conf_fields,
       summary_edit_count: 0,
       derived: {},
@@ -319,7 +326,7 @@ function createPaybuddyService(wx, options = {}) {
     const derived = deriveBuckets(normalized);
     const updated = Object.assign({}, rec, {
       fields: normalized,
-      confidence: Object.fromEntries(normalized.map((f) => [f.key, f.confidence])),
+      confidence: confidenceMap(normalized),
       low_conf_fields: capture.low_conf_fields.filter((k) => normalized.find((f) => f.key === k && !f.user_confirmed)),
       summary_edit_count: edits,
       derived,
@@ -509,13 +516,14 @@ function createPaybuddyService(wx, options = {}) {
 
   function getBrokenLinks() {
     const defs = ruleset.state_machine.broken_links;
-    return logs.map((log) => {
+    const out = [];
+    for (const log of logs) {
       const snap = core.deriveState(log, ruleset);
-      return snap.broken_links.map((code) => {
+      for (const code of snap.broken_links) {
         const def = defs.find((d) => d.id === code) || {};
         const rec = cases.find((c) => c.case_id === log.case_id);
         const map = rec ? fieldMap(rec.fields) : {};
-        return {
+        out.push({
           id: code,
           title: def.state || code,
           action: def.remedy || '',
@@ -523,9 +531,10 @@ function createPaybuddyService(wx, options = {}) {
           who: rec ? `${map.client ? map.client.value : ''} · ${map.amount ? map.amount.value : ''}` : '',
           emitted_at: log.emitted_at,
           promised_date_exact: log.promised_date_exact
-        };
-      });
-    }).flat();
+        });
+      }
+    }
+    return out;
   }
 
   async function createTicket(caseId) {

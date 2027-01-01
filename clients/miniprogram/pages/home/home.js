@@ -80,13 +80,16 @@ Page({
     })
   },
   async startFrom(sourceChannel, filePath, text) {
+    let stage = 'bootstrap'
     try {
       const pb = app.tuoda
+      stage = 'newCase'
       await pb.newCase(sourceChannel, [])
       let parsed
-      if (sourceChannel === 'image_ocr') parsed = await pb.parseImage(filePath)
-      else if (sourceChannel === 'text_paste') parsed = await pb.parseText(text)
-      else parsed = pb.parseQuick({})
+      if (sourceChannel === 'image_ocr') { stage = 'parseImage'; parsed = await pb.parseImage(filePath) }
+      else if (sourceChannel === 'text_paste') { stage = 'parseText'; parsed = await pb.parseText(text) }
+      else { stage = 'parseQuick'; parsed = pb.parseQuick({}) }
+      stage = 'pendingParse'
       const rec = pb.currentCase()
       app.globalData.pendingParse = {
         caseId: rec.case_id,
@@ -95,8 +98,10 @@ Page({
         lowConf: parsed.capture.low_conf_fields,
         rulesetVersion: parsed.ruleset_version
       }
+      stage = 'navigate'
       wx.navigateTo({ url: `/pages/summary/summary?caseId=${rec.case_id}&source=${sourceChannel}` })
     } catch (e) {
+      console.error('[tuoda] 录入失败', sourceChannel, stage, e)
       const msg = String(e && e.message || e)
       if (/PARSE_FAILED|NETWORK|timeout/i.test(msg)) {
         wx.showModal({
@@ -106,6 +111,8 @@ Page({
           cancelText: '极简补录',
           success: (r) => r.confirm ? this.pasteText() : this.quickEntry()
         })
+      } else if (wx.getAccountInfoSync && wx.getAccountInfoSync().miniProgram.envVersion === 'develop') {
+        wx.showModal({ title: `录入失败 · ${stage}`, content: msg.slice(0, 160), showCancel: false })
       } else {
         wx.showToast({ title: '录入失败，请重试', icon: 'none' })
       }

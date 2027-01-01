@@ -14,11 +14,14 @@ App({
         ? (this.tuoda.currentCase() ? this.tuoda.currentCase().case_id : null)
         : null;
       return state;
-    }).catch(() => ({
-      identityReady: false,
-      capabilities: this.tuoda.getCapabilities(),
-      rulesetVersion: this.tuoda.getRulesetVersion(),
-      privacyAccepted: this.tuoda.privacyAccepted()
-    }));
+    }).catch((err) => {
+      console.error('[tuoda] bootstrap 失败', err)
+      return {
+        identityReady: false,
+        capabilities: this.tuoda.getCapabilities(),
+        rulesetVersion: this.tuoda.getRulesetVersion(),
+        privacyAccepted: this.tuoda.privacyAccepted()
+      };
+    });
   }
 });
