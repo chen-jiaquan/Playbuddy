@@ -28,3 +28,5 @@ docs/
 deploy/.tuoda-debug
 clients/miniprogram/project.private.config.json
 clients/miniprogram/project.config.json
+!clients/miniprogram/project.private.config.example.json
+!clients/miniprogram/project.config.example.json
