@@ -161,12 +161,12 @@ function createWxStorageAdapter(wx, namespace = 'tuoda.local.v1') {
 }
 
 function createSecureStorePort(wx, cipher, namespace = 'tuoda.local.v1') {
-  const store = new EncryptedStore(createWxStorageAdapter(wx, namespace), cipher.keyManager.ensureKey(), cipher, namespace);
+  const store = new EncryptedStore(createWxStorageAdapter(wx, namespace), () => cipher.keyManager.ensureKey(), cipher, namespace);
   return {
     store,
     put: (table, id, record) => store.put(table, id, record),
     get: (table, id) => store.get(table, id),
-    list: (table) => store.list(table),
+    list: (table, options) => store.list(table, options),
     remove: (table, id) => store.remove(table, id),
     async purgeAll() {
       await store.purgeAll();

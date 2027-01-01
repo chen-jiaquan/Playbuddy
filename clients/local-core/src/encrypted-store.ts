@@ -52,11 +52,16 @@ export type LocalTable = 'local_client' | 'local_case' | 'local_decision_log' | 
 export class EncryptedStore {
   constructor(
     private readonly adapter: StorageAdapter,
-    private readonly key: Uint8Array,
+    private readonly key: Uint8Array | (() => Uint8Array),
     private readonly cipher: CipherPort = new WebCryptoCipher(),
     private readonly namespace = 'tuoda.local.v1'
   ) {
-    if (key.length !== 32) throw new Error('ENCRYPTED_STORE_KEY_MUST_BE_32_BYTES');
+    if (this.resolveKey().length !== 32) throw new Error('ENCRYPTED_STORE_KEY_MUST_BE_32_BYTES');
+  }
+
+  /** 动态密钥可避免 uid 在登录完成后变化导致已缓存的 store 用旧密钥加解密 */
+  private resolveKey(): Uint8Array {
+    return typeof this.key === 'function' ? this.key() : this.key;
   }
 
   static deriveKeyFromSeed(seed: string): Uint8Array {
@@ -69,7 +74,7 @@ export class EncryptedStore {
   }
 
   async put<T extends object>(table: LocalTable, id: string, record: T): Promise<void> {
-    const blob = await this.cipher.encrypt(JSON.stringify(record), this.key);
+    const blob = await this.cipher.encrypt(JSON.stringify(record), this.resolveKey());
     await this.adapter.setItem(this.storageKey(table, id), JSON.stringify(blob));
   }
 
@@ -77,18 +82,25 @@ export class EncryptedStore {
     const raw = await this.adapter.getItem(this.storageKey(table, id));
     if (!raw) return null;
     const { iv, ciphertext } = JSON.parse(raw) as { iv: string; ciphertext: string };
-    return JSON.parse(await this.cipher.decrypt(iv, ciphertext, this.key)) as T;
+    return JSON.parse(await this.cipher.decrypt(iv, ciphertext, this.resolveKey())) as T;
   }
 
-  async list<T>(table: LocalTable): Promise<T[]> {
+  async list<T>(table: LocalTable, options: { skipInvalid?: boolean } = {}): Promise<T[]> {
     const prefix = `${this.namespace}:${table}:`;
     const out: T[] = [];
+    const key = this.resolveKey();
     for (const k of await this.adapter.keys()) {
       if (!k.startsWith(prefix)) continue;
       const raw = await this.adapter.getItem(k);
       if (!raw) continue;
-      const { iv, ciphertext } = JSON.parse(raw) as { iv: string; ciphertext: string };
-      out.push(JSON.parse(await this.cipher.decrypt(iv, ciphertext, this.key)) as T);
+      try {
+        const { iv, ciphertext } = JSON.parse(raw) as { iv: string; ciphertext: string };
+        out.push(JSON.parse(await this.cipher.decrypt(iv, ciphertext, key)) as T);
+      } catch (err) {
+        // 旧身份/旧设备遗留的不可读密文不应阻断启动；默认严格，调用方可显式跳过
+        if (!options.skipInvalid) throw err;
+        console.warn('[tuoda] 跳过不可读本机密文', k, err instanceof Error ? err.message : String(err));
+      }
     }
     return out;
   }

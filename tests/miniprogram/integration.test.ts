@@ -143,4 +143,16 @@ describe('P1-09 小程序 ↔ 服务端端云联调（同源内存驱动）', ()
     expect(h.outbound.some((r: any) => r.url.endsWith('/v1/auth/refresh'))).toBe(true);
     expect(h.outbound.some((r: any) => r.url.endsWith('/v1/parse/image') && r.formData?.upload_token === 'upload-ticket-2')).toBe(true);
   });
+
+  it('旧身份遗留的不可读本机密文不阻断 bootstrap', async () => {
+    const h = createWxHarness();
+    await h.bootApp();
+    h.app.tuoda.acceptPrivacy();
+    h.wx.setStorageSync('tuoda.local.v1:local_case:legacy', JSON.stringify({
+      iv: 'AAAAAAAAAAAAAAAA', ciphertext: 'AAAAAAAAAAAAAAAAAAAAAA=='
+    }));
+    const state = await h.app.tuoda.bootstrap();
+    expect(state.identityReady).toBe(true);
+    expect(h.app.tuoda.listCases()).toEqual([]);
+  });
 });

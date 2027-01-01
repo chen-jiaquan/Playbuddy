@@ -20,6 +20,19 @@ describe('域一本地加密存储', () => {
   it('要求 32 字节密钥', () => {
     expect(() => new EncryptedStore(new MemoryStorageAdapter(), new Uint8Array(16))).toThrow(/32_BYTES/);
   });
+
+  it('动态密钥在 uid 变更后即时生效，且可跳过旧身份不可读密文', async () => {
+    const adapter = new MemoryStorageAdapter();
+    let currentKey = EncryptedStore.deriveKeyFromSeed('seed-before-login');
+    const store = new EncryptedStore(adapter, () => currentKey, new WebCryptoCipher());
+    await store.put('local_client', 'c1', { display_name: '林老师' });
+    currentKey = EncryptedStore.deriveKeyFromSeed('seed-after-login');
+    await store.put('local_case', 'case-1', { case_id: 'case-1' });
+    expect(await store.get('local_case', 'case-1')).toEqual({ case_id: 'case-1' });
+    await expect(store.list('local_client')).rejects.toThrow();
+    expect(await store.list('local_client', { skipInvalid: true })).toEqual([]);
+    expect(await store.list('local_case')).toEqual([{ case_id: 'case-1' }]);
+  });
 });
 
 describe('出站隐私闸门', () => {

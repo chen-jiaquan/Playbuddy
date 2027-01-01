@@ -209,10 +209,14 @@ function createPaybuddyService(wx, options = {}) {
   async function loadLocalState() {
     if (!privacyAccepted()) return;
     const store = rt.secureStore;
-    localClient = (await store.get('local_client', CLIENT_ID)) || localClient;
-    cases = await store.list('local_case');
-    logs = await store.list('local_decision_log');
-    adoptions = await store.list('local_user_adoption');
+    try {
+      localClient = (await store.get('local_client', CLIENT_ID)) || localClient;
+    } catch (err) {
+      console.warn('[tuoda] 本机客户档案密文不可读，已跳过', err && err.message);
+    }
+    cases = await store.list('local_case', { skipInvalid: true });
+    logs = await store.list('local_decision_log', { skipInvalid: true });
+    adoptions = await store.list('local_user_adoption', { skipInvalid: true });
     cases.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
     if (!currentCaseId || !cases.some((c) => c.case_id === currentCaseId)) {
       currentCaseId = cases[0] ? cases[0].case_id : null;
