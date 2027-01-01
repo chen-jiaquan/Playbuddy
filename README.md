@@ -9,7 +9,7 @@
 | 目录 | 内容 |
 | --- | --- |
 | `spec/` | **纳入版本管理的契约与规则资产**：`ruleset.json`、`openapi.yaml`、`field-mapping.json`、`schema.sql`（构建、CI 与数据库字典生成均依赖此目录） |
-| `reports/` | 性能容量基线数据（`npm run bench:api` 生成 `performance-baseline.json`） |
+| `reports/` | 版本化生成报告：`performance-baseline.json`（`npm run bench:api`）、`数据库字典.xlsx`（`npm run docs:db-dict`） |
 | `docs/` | **仅存本地项目文档**（架构、隐私政策、开发任务清单、数据库字典、性能报告、页面契约等），不存可运行代码；已加入 `.gitignore`，不同步到 GitHub |
 | `prototypes/index.html` | Web 交互原型（8 步用户流程 + 独立 Web 管理后台示意） |
 | `clients/miniprogram/` | 微信小程序 G1 可上线完整工程（7 页面真实内核、加密四表、出站闸门；直接用微信开发者工具导入此目录） |
@@ -32,7 +32,7 @@ npm run lint
 npm run check:contract       # OpenAPI 契约与红线/不代发静态扫描
 npm run check:native         # 三端 golden vector 对齐与商店合规清单校验
 npm run native:golden        # 规则包变更后重新生成四端共享 golden-vectors.json
-npm run docs:db-dict         # SQL 变更后同步生成 docs/数据库字典.xlsx
+npm run docs:db-dict         # SQL 变更后同步生成 reports/数据库字典.xlsx
 npm run bench:api            # 本地 API 容量基线压测
 ```
 
@@ -61,6 +61,7 @@ npm run dev:api            # http://127.0.0.1:8080/healthz, /readyz, /metrics
 npm run dev:worker         # 独立 Worker 进程
 ```
 
+- 小程序调试：微信开发者工具导入 `clients/miniprogram/`；开发态自动连 `http://127.0.0.1:18081`，真机或改端口时在 Console 执行 `wx.setStorageSync('tuoda.dev.apiBaseUrl', 'http://<电脑IP>:18081')` 覆盖
 - 原型预览：`cd prototypes && python3 -m http.server 8000`，打开 `http://localhost:8000/index.html`
 - API 健康检查：`GET /healthz`、`GET /readyz`、`GET /metrics`
 - 接口契约：`spec/openapi.yaml`

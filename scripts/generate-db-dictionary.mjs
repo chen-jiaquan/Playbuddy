@@ -1,5 +1,5 @@
 import ExcelJS from 'exceljs';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
@@ -253,7 +253,7 @@ for (const domain of Object.keys(DOMAIN_FILL)) {
 overview.getRow(statStart - 1).font = { name: FONT, size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
 overview.getRow(statStart - 1).fill = HEADER_FILL;
 overview.addRow([]);
-overview.addRow(['同步约定', '后续任何数据库字段、表、索引、约束或权限调整，须在同一提交内修改 SQL 源文件并运行 npm run docs:db-dict 重新生成本文件；同时同步更新 docs/architecture.md 第 3.8 节约定与 spec/field-mapping.json。']);
+overview.addRow(['同步约定', '后续任何数据库字段、表、索引、约束或权限调整，须在同一提交内修改 SQL 源文件并运行 npm run docs:db-dict 重新生成本文件（reports/数据库字典.xlsx）；同时同步更新 spec/field-mapping.json 与本地 docs/architecture.md 第 3.8 节目录约定。']);
 overview.getCell(overview.rowCount, 1).font = { name: FONT, size: 10, bold: true };
 overview.getColumn(1).width = 24;
 overview.getColumn(2).width = 20;
@@ -355,6 +355,8 @@ styleHeader(changeSheet);
 styleBody(changeSheet);
 setWidths(changeSheet, [14, 12, 34, 80, 26, 16]);
 
-const out = resolve(root, 'docs/数据库字典.xlsx');
+const outDir = resolve(root, 'reports');
+const out = resolve(outDir, '数据库字典.xlsx');
+mkdirSync(outDir, { recursive: true });
 await wb.xlsx.writeFile(out);
 console.log(`OK: ${out} | tables=${allTables.length} columns=${allTables.reduce((s, t) => s + t.columns.length, 0)} indexes=${allIndexes.length} sheets=${wb.worksheets.length}`);

@@ -58,7 +58,7 @@
     {
       "label": "妥搭: 全量自测",
       "type": "shell",
-      "command": "npm run build && npm run lint && npm test && npm run check:contract && npm run check:native",
+      "command": "npm run build && npm run lint && npm test && npm run test:miniprogram && npm run check:contract && npm run check:native && npm run bench:api",
       "group": { "kind": "test", "isDefault": true },
       "presentation": { "reveal": "always", "panel": "dedicated" },
       "problemMatcher": []

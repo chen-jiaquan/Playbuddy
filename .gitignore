@@ -8,6 +8,9 @@ deploy/certs/
 node_modules/
 dist/
 build/
+# 管理后台静态 SPA 由 edge 直接挂载，属于交付产物须纳入版本管理
+!services/admin/dist/
+!services/admin/dist/**
 
 # 本地项目文档（不提交到 GitHub；构建/CI 依赖的契约与规则资产在 spec/）
 docs/

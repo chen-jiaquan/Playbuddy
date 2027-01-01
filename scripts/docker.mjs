@@ -65,6 +65,10 @@ function composeArgs({ debug = false } = {}) {
   return base;
 }
 
+function isDebugMode() {
+  return existsSync(debugMarker) && readFileSync(debugMarker, 'utf8').trim() === 'debug';
+}
+
 async function waitForHealth(port, attempts = 45) {
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < attempts; i++) {
@@ -102,7 +106,7 @@ function printGuide(env, debug) {
 
 async function main() {
   const env = ensureEnv();
-  const debug = command === 'debug';
+  const debug = command === 'debug' || (command !== 'up' && isDebugMode());
   const args = composeArgs({ debug });
 
   switch (command) {
@@ -117,8 +121,7 @@ async function main() {
       break;
     }
     case 'down': {
-      const wasDebug = existsSync(debugMarker) && readFileSync(debugMarker, 'utf8').trim() === 'debug';
-      compose([...composeArgs({ debug: wasDebug }), 'down', ...extraArgs]);
+      compose([...composeArgs({ debug: isDebugMode() }), 'down', ...extraArgs]);
       if (existsSync(debugMarker)) unlinkSync(debugMarker);
       console.log('DOWN_OK');
       break;
