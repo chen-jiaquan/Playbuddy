@@ -222,6 +222,18 @@ CREATE TABLE sync_blob (
 );
 CREATE INDEX idx_sync_blob_updated ON sync_blob(updated_at);
 
+-- 换机/重装恢复：按恢复密钥指纹命名空间保存不透明密文，无 uid 列、不与账号绑定，
+-- 凭 256-bit 恢复密钥持有权访问；服务端不可读、不建内容索引
+CREATE TABLE sync_recovery_blob (
+  recovery_id          TEXT NOT NULL,
+  blob_id              TEXT NOT NULL,
+  ciphertext           TEXT NOT NULL,
+  nonce                TEXT NOT NULL,
+  updated_at           TEXT NOT NULL,
+  PRIMARY KEY (recovery_id, blob_id)
+);
+CREATE INDEX idx_sync_recovery_blob_updated ON sync_recovery_blob(updated_at);
+
 -- 设备配对：仅保存 X25519 公钥与一次性配对码哈希，不保存任何明文或本地数据密钥
 CREATE TABLE sync_device (
   uid                  TEXT NOT NULL,

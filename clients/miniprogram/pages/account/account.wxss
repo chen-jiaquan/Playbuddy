@@ -10,3 +10,16 @@
 .privacy-list { font-size: 22rpx; color: var(--ink-2); line-height: 2.0; margin-top: 10rpx; }
 .dashed { border-style: dashed; background: #FBFAF7; }
 .link-btn { color: var(--accent); font-size: 22rpx; }
+.recovery-box {
+  margin-top: 20rpx;
+  padding: 20rpx;
+  background: var(--amber-soft);
+  border-radius: 14rpx;
+}
+.recovery-key {
+  word-break: break-all;
+  margin-top: 10rpx;
+  color: var(--ink);
+  font-size: 22rpx;
+}
+.restore-box { margin-top: 24rpx; padding-top: 20rpx; border-top: 1rpx solid var(--line); }

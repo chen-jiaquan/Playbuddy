@@ -9,6 +9,8 @@ const RULESET_CACHE_KEY = 'tuoda.ruleset.cache';
 const CONSENT_KEY = 'tuoda.consent';
 const BASELINE_ETAG_KEY = 'tuoda.baseline.etag';
 const BASELINE_CACHE_KEY = 'tuoda.baseline.cache';
+const RECOVERY_KEY_STORAGE = 'tuoda.sync.recovery_key'; // 仅本机保存，永不上传明文
+const RECOVERY_TABLES = ['local_client', 'local_case', 'local_decision_log', 'local_user_adoption'];
 const CLIENT_ID = 'client_local_1';
 
 const REPLY_SCENES = {
@@ -91,6 +93,19 @@ function createPaybuddyService(wx, options = {}) {
     void rt.secureStore;
     wx.setStorageSync(PRIVACY_KEY, true);
     return true;
+  }
+
+  function localRecoveryKey() { return String(storageGet(RECOVERY_KEY_STORAGE, '') || ''); }
+  function setLocalRecoveryKey(key) {
+    if (key) wx.setStorageSync(RECOVERY_KEY_STORAGE, key);
+    else wx.removeStorageSync(RECOVERY_KEY_STORAGE);
+  }
+  function parseRecoveryKey(key) {
+    const k = String(key || '').trim();
+    try {
+      if (core.base64ToBytes(k).length !== 32) throw new Error('INVALID_RECOVERY_KEY');
+    } catch { throw new Error('INVALID_RECOVERY_KEY'); }
+    return k;
   }
 
   async function syncRuleset() {
@@ -235,6 +250,7 @@ function createPaybuddyService(wx, options = {}) {
   async function setClientProfile(patch) {
     localClient = Object.assign({}, localClient, patch, { updated_at: new Date().toISOString() });
     await rt.secureStore.put('local_client', CLIENT_ID, localClient);
+    maybeAutoBackup();
     return localClient;
   }
 
@@ -258,6 +274,7 @@ function createPaybuddyService(wx, options = {}) {
     await rt.secureStore.put('local_case', caseId, rec);
     cases.unshift(rec);
     currentCaseId = caseId;
+    maybeAutoBackup();
     return rec;
   }
 
@@ -336,6 +353,7 @@ function createPaybuddyService(wx, options = {}) {
     cases = cases.map((c) => c.case_id === caseId ? updated : c);
     currentCaseId = caseId;
     await ensureDecisionLog(caseId, { summary_edit_count: edits });
+    maybeAutoBackup();
     return updated;
   }
 
@@ -438,6 +456,7 @@ function createPaybuddyService(wx, options = {}) {
     const next = core.applyEvent(log, event, ruleset);
     await rt.secureStore.put('local_decision_log', next.decision_id, next);
     logs = logs.map((l) => l.decision_id === next.decision_id ? next : l);
+    maybeAutoBackup();
     return { log: next, state: core.deriveState(next, ruleset) };
   }
 
@@ -568,6 +587,7 @@ function createPaybuddyService(wx, options = {}) {
     if (!adoptions.some((a) => a.item_id === id)) {
       await rt.secureStore.put('local_user_adoption', id, rec);
       adoptions.unshift(rec);
+      maybeAutoBackup();
     }
     return res.data;
   }
@@ -589,6 +609,10 @@ function createPaybuddyService(wx, options = {}) {
   }
 
   async function deleteAccount() {
+    const key = localRecoveryKey();
+    if (key) {
+      try { await syncDeleteRecoveryBackup(key); } catch { /* 注销不得因备份清理失败而中断 */ }
+    }
     if (rt.identity.token()) {
       const res = await rt.api.delete('/v1/account');
       if (res.status !== 204 && res.status !== 200) throw new Error(`ACCOUNT_DELETE_FAILED:${res.status}`);
@@ -616,6 +640,7 @@ function createPaybuddyService(wx, options = {}) {
     activeBaseline = null;
     wx.removeStorageSync(BASELINE_ETAG_KEY);
     wx.removeStorageSync(BASELINE_CACHE_KEY);
+    setLocalRecoveryKey('');
     return true;
   }
 
@@ -645,6 +670,102 @@ function createPaybuddyService(wx, options = {}) {
     const recoveryKey = core.generateRecoveryKey();
     await syncEscrowRecoveryKey(recoveryKey, serverPublicKeyB64);
     return recoveryKey;
+  }
+
+  // ---------- 换机/重装 E2EE 恢复：恢复密钥派生与 uid 解耦，仅密文出站 ----------
+  function recordId(table, rec) {
+    if (table === 'local_client') return rec.client_id;
+    if (table === 'local_case') return rec.case_id;
+    if (table === 'local_decision_log') return rec.decision_id;
+    if (table === 'local_user_adoption') return rec.item_id;
+    return '';
+  }
+
+  async function syncBackupToRecovery(recoveryKey) {
+    const keyStr = parseRecoveryKey(recoveryKey);
+    const recoveryId = core.recoveryIdFromKey(keyStr);
+    const syncKey = core.deriveRecoverySyncKey(keyStr);
+    const store = rt.secureStore;
+    const uploadedIds = [];
+    for (const table of RECOVERY_TABLES) {
+      const records = await store.list(table);
+      for (const rec of records) {
+        const id = recordId(table, rec);
+        if (!id) continue;
+        const blobId = `${table}:${id}`;
+        const envelope = core.encryptBlob(syncKey, blobId, JSON.stringify(rec));
+        const res = await rt.api.put(`/v1/sync/recovery-blobs/${encodeURIComponent(blobId)}`,
+          { ciphertext: envelope.ciphertext, nonce: envelope.nonce },
+          { 'X-Recovery-Id': recoveryId });
+        if (res.status !== 204) throw new Error(`RECOVERY_BACKUP_FAILED:${res.status}`);
+        uploadedIds.push(blobId);
+      }
+    }
+    const list = await rt.api.get(`/v1/sync/recovery-blobs?recovery_id=${encodeURIComponent(recoveryId)}`);
+    if (list.status === 200 && list.data && Array.isArray(list.data.blobs)) {
+      for (const b of list.data.blobs) {
+        if (uploadedIds.indexOf(b.blob_id) === -1) {
+          await rt.api.delete(`/v1/sync/recovery-blobs/${encodeURIComponent(b.blob_id)}`, { 'X-Recovery-Id': recoveryId });
+        }
+      }
+    }
+    return { recovery_id: recoveryId, backed_up: uploadedIds.length };
+  }
+
+  async function syncEnableRecoveryBackup(recoveryKey) {
+    const keyStr = parseRecoveryKey(recoveryKey);
+    setLocalRecoveryKey(keyStr);
+    return syncBackupToRecovery(keyStr);
+  }
+
+  async function syncCreateRecoveryBackup() {
+    const key = core.generateRecoveryKey();
+    await syncEnableRecoveryBackup(key);
+    return key;
+  }
+
+  async function syncRestoreFromRecovery(recoveryKey) {
+    const keyStr = parseRecoveryKey(recoveryKey);
+    const recoveryId = core.recoveryIdFromKey(keyStr);
+    const syncKey = core.deriveRecoverySyncKey(keyStr);
+    const res = await rt.api.get(`/v1/sync/recovery-blobs?recovery_id=${encodeURIComponent(recoveryId)}`);
+    if (res.status !== 200) throw new Error(`RECOVERY_RESTORE_FAILED:${res.status}`);
+    const blobs = (res.data && res.data.blobs) || [];
+    const store = rt.secureStore;
+    let restored = 0;
+    for (const b of blobs) {
+      const sep = String(b.blob_id || '').indexOf(':');
+      if (sep < 0) continue;
+      const table = b.blob_id.slice(0, sep);
+      const id = b.blob_id.slice(sep + 1);
+      if (RECOVERY_TABLES.indexOf(table) === -1) continue;
+      const plain = core.decryptBlob(syncKey, b.blob_id, b);
+      await store.put(table, id, JSON.parse(plain));
+      restored++;
+    }
+    setLocalRecoveryKey(keyStr);
+    await loadLocalState();
+    return { restored, cases: cases.length, recovery_id: recoveryId };
+  }
+
+  async function syncDeleteRecoveryBackup(recoveryKey) {
+    const keyStr = parseRecoveryKey(recoveryKey);
+    const recoveryId = core.recoveryIdFromKey(keyStr);
+    const list = await rt.api.get(`/v1/sync/recovery-blobs?recovery_id=${encodeURIComponent(recoveryId)}`);
+    if (list.status === 200 && list.data && Array.isArray(list.data.blobs)) {
+      for (const b of list.data.blobs) {
+        await rt.api.delete(`/v1/sync/recovery-blobs/${encodeURIComponent(b.blob_id)}`, { 'X-Recovery-Id': recoveryId });
+      }
+    }
+    if (localRecoveryKey() === keyStr) setLocalRecoveryKey('');
+    return true;
+  }
+
+  function maybeAutoBackup() {
+    if (consent.cloud_sync !== 1) return;
+    const key = localRecoveryKey();
+    if (!key) return;
+    void syncBackupToRecovery(key).catch(() => {});
   }
 
   async function syncUploadBlob(blobId, payloadJson, recoveryKeyB64) {
@@ -732,6 +853,10 @@ function createPaybuddyService(wx, options = {}) {
     syncEnsureKey, syncGenerateRecoveryKey, syncEscrowRecoveryKey, syncUploadBlob, syncDownloadBlobs,
     syncDeleteBlob, syncPairingCode, syncListDevices, syncPairDevice, syncUnpairDevice,
     syncGetRetention, syncSetRetention,
+    syncBackupToRecovery, syncEnableRecoveryBackup, syncCreateRecoveryBackup,
+    syncRestoreFromRecovery, syncDeleteRecoveryBackup,
+    hasLocalRecoveryKey: () => Boolean(localRecoveryKey()),
+    getLocalRecoveryKey: () => localRecoveryKey(),
     outboundCheck, isIdentityReady: () => identityReady, getConsent: () => Object.assign({}, consent),
     setLastDecisionId: (id) => { lastDecisionId = id; }
   };

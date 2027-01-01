@@ -33,6 +33,7 @@ async function requireCloudSync(req: FastifyRequest, ctx: AppContext): Promise<s
 
 const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 const BLOB_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
+const RECOVERY_ID_RE = /^[A-Za-z0-9_-]{43}$/; // base64url(SHA-256(256-bit recovery key))
 
 function requireIdempotency(req: FastifyRequest): string {
   const key = req.headers['idempotency-key'];
@@ -337,6 +338,39 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     const uid = await requireCloudSync(req, ctx);
     const blobId = String((req.params as Record<string, string>).blob_id);
     if (BLOB_ID_RE.test(blobId)) await ctx.store.deleteSyncBlob(uid, blobId);
+    reply.code(204);
+    return null;
+  });
+
+  // ---------- 换机/重装 E2EE 恢复：按恢复密钥指纹命名空间隔离，与 uid 解耦 ----------
+  app.get('/v1/sync/recovery-blobs', async (req) => {
+    await requireUser(req, ctx);
+    const recoveryId = String((req.query as Record<string, string | undefined>).recovery_id ?? '');
+    if (!RECOVERY_ID_RE.test(recoveryId)) return fail(400, 'VALIDATION_FAILED', 'invalid recovery_id');
+    return { blobs: await ctx.store.listRecoveryBlobs(recoveryId) };
+  });
+
+  app.put('/v1/sync/recovery-blobs/:blob_id', async (req, reply) => {
+    await requireUser(req, ctx);
+    const recoveryId = String(req.headers['x-recovery-id'] ?? '');
+    if (!RECOVERY_ID_RE.test(recoveryId)) return fail(400, 'VALIDATION_FAILED', 'invalid recovery_id');
+    const blobId = String((req.params as Record<string, string>).blob_id);
+    if (!BLOB_ID_RE.test(blobId)) return fail(400, 'VALIDATION_FAILED', 'invalid blob_id');
+    const parsed = z.object({ ciphertext: z.string().min(16).max(262144), nonce: z.string().min(16).max(24) }).safeParse(req.body);
+    if (!parsed.success || !B64_RE.test(parsed.data.ciphertext) || !B64_RE.test(parsed.data.nonce)) {
+      return fail(400, 'VALIDATION_FAILED', 'invalid ciphertext envelope');
+    }
+    await ctx.store.putRecoveryBlob(recoveryId, blobId, parsed.data.ciphertext, parsed.data.nonce);
+    reply.code(204);
+    return null;
+  });
+
+  app.delete('/v1/sync/recovery-blobs/:blob_id', async (req, reply) => {
+    await requireUser(req, ctx);
+    const recoveryId = String(req.headers['x-recovery-id'] ?? '');
+    if (!RECOVERY_ID_RE.test(recoveryId)) return fail(400, 'VALIDATION_FAILED', 'invalid recovery_id');
+    const blobId = String((req.params as Record<string, string>).blob_id);
+    if (BLOB_ID_RE.test(blobId)) await ctx.store.deleteRecoveryBlob(recoveryId, blobId);
     reply.code(204);
     return null;
   });

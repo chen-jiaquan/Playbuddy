@@ -23,13 +23,13 @@ GRANT INSERT, SELECT, UPDATE, DELETE ON idempotency_keys TO app_api;
 GRANT SELECT ON monthly_salt_meta TO app_api;
 -- E2EE 同步：仅密文与公钥，按 uid 行级隔离；pb_admin_ro 不得访问
 GRANT SELECT, INSERT, UPDATE, DELETE ON sync_blob, sync_device, sync_pairing,
-  sync_recovery_escrow, sync_settings TO app_api;
+  sync_recovery_escrow, sync_settings, sync_recovery_blob TO app_api;
 
 -- ---------- app_worker：离线批任务 ----------
 GRANT USAGE ON SCHEMA public TO app_worker;
 GRANT SELECT ON agg_event, user_consent, monthly_salt_meta, event_outbox TO app_worker;
 GRANT INSERT, UPDATE ON baseline_snapshot, baseline_batches, community_pattern, monthly_salt_meta, event_outbox TO app_worker;
-GRANT SELECT, DELETE ON sync_blob TO app_worker; -- 仅按留存策略清理过期密文，不可读内容索引
+GRANT SELECT, DELETE ON sync_blob, sync_recovery_blob TO app_worker; -- 仅按留存策略清理过期密文，不可读内容索引
 
 -- ---------- pb_admin_ro：白名单运维表只读 + 审计写入（禁读 identity_map / agg_event） ----------
 GRANT USAGE ON SCHEMA public TO pb_admin_ro;
@@ -50,6 +50,7 @@ ALTER TABLE sync_device ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sync_pairing ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sync_recovery_escrow ENABLE ROW LEVEL SECURITY;
 ALTER TABLE sync_settings ENABLE ROW LEVEL SECURITY;
+-- sync_recovery_blob 不含 uid 列，不启用按 uid 的 RLS；其访问权由 256-bit 恢复密钥指纹持有证明限定
 
 DROP POLICY IF EXISTS p_sync_blob_self ON sync_blob;
 CREATE POLICY p_sync_blob_self ON sync_blob

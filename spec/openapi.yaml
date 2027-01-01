@@ -286,6 +286,35 @@ paths:
       tags: [sync]
       security: [{ userBearer: [] }]
       responses: { '204': { description: deleted } }
+  /v1/sync/recovery-blobs:
+    get:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      summary: 按恢复密钥指纹列出不透明密文（换机/重装恢复，与 uid 解耦）
+      parameters: [{ name: recovery_id, in: query, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' } }]
+      responses: { '200': { description: blobs }, '400': { description: invalid recovery_id } }
+  /v1/sync/recovery-blobs/{blob_id}:
+    parameters:
+      - { name: blob_id, in: path, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_.:-]{1,128}$' } }
+      - { name: X-Recovery-Id, in: header, required: true, schema: { type: string, pattern: '^[A-Za-z0-9_-]{43}$' } }
+    put:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ciphertext, nonce]
+              properties:
+                ciphertext: { type: string, format: byte, maxLength: 262144 }
+                nonce: { type: string, format: byte, maxLength: 24 }
+      responses: { '204': { description: stored }, '400': { description: invalid envelope } }
+    delete:
+      tags: [sync]
+      security: [{ userBearer: [] }]
+      responses: { '204': { description: deleted } }
   /v1/sync/pairing-code:
     post:
       tags: [sync]

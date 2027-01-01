@@ -74,6 +74,10 @@ export interface Store {
   getRecoveryEscrow(uid: string): Promise<{ ciphertext: string; nonce: string } | null>;
   getSyncRetention(uid: string): Promise<number>;
   setSyncRetention(uid: string, days: number): Promise<void>;
+  putRecoveryBlob(recoveryId: string, blobId: string, ciphertext: string, nonce: string): Promise<void>;
+  listRecoveryBlobs(recoveryId: string): Promise<Array<{ blob_id: string; ciphertext: string; nonce: string; updated_at: string }>>;
+  deleteRecoveryBlob(recoveryId: string, blobId: string): Promise<void>;
+  deleteRecoveryBlobs(recoveryId: string): Promise<void>;
   pruneExpiredSyncBlobs(days: number | null, now?: string): Promise<number>;
 }
 
@@ -363,6 +367,7 @@ export class MemoryStore implements Store {
   private syncPairings = new Map<string, { code_hash: string; expires_at: string }>();
   private syncEscrows = new Map<string, { ciphertext: string; nonce: string }>();
   private syncRetention = new Map<string, number>();
+  private recoveryBlobs = new Map<string, { blob_id: string; ciphertext: string; nonce: string; updated_at: string }>();
 
   async putSyncBlob(uid: string, blobId: string, ciphertext: string, nonce: string): Promise<void> {
     this.syncBlobs.set(`${uid}:${blobId}`, { blob_id: blobId, ciphertext, nonce, updated_at: nowIso() });
@@ -418,11 +423,29 @@ export class MemoryStore implements Store {
   async setSyncRetention(uid: string, days: number): Promise<void> {
     this.syncRetention.set(uid, days);
   }
+  async putRecoveryBlob(recoveryId: string, blobId: string, ciphertext: string, nonce: string): Promise<void> {
+    this.recoveryBlobs.set(`${recoveryId}:${blobId}`, { blob_id: blobId, ciphertext, nonce, updated_at: nowIso() });
+  }
+  async listRecoveryBlobs(recoveryId: string) {
+    return [...this.recoveryBlobs.entries()]
+      .filter(([k]) => k.startsWith(`${recoveryId}:`))
+      .map(([, v]) => ({ ...v }));
+  }
+  async deleteRecoveryBlob(recoveryId: string, blobId: string): Promise<void> {
+    this.recoveryBlobs.delete(`${recoveryId}:${blobId}`);
+  }
+  async deleteRecoveryBlobs(recoveryId: string): Promise<void> {
+    for (const k of [...this.recoveryBlobs.keys()]) if (k.startsWith(`${recoveryId}:`)) this.recoveryBlobs.delete(k);
+  }
   async pruneExpiredSyncBlobs(days: number | null, now = nowIso()): Promise<number> {
     if (days === null) {
       let pruned = 0;
       for (const uid of new Set([...this.syncBlobs.keys(), ...this.syncRetention.keys()].map((k) => k.split(':')[0] ?? ''))) {
         pruned += await this.pruneExpiredSyncBlobs(await this.getSyncRetention(uid), now);
+      }
+      const cutoff = new Date(new Date(now).getTime() - 90 * 86400000).toISOString();
+      for (const [k, v] of [...this.recoveryBlobs.entries()]) {
+        if (v.updated_at < cutoff) { this.recoveryBlobs.delete(k); pruned++; }
       }
       return pruned;
     }
@@ -430,6 +453,9 @@ export class MemoryStore implements Store {
     let pruned = 0;
     for (const [k, v] of [...this.syncBlobs.entries()]) {
       if (v.updated_at < cutoff) { this.syncBlobs.delete(k); pruned++; }
+    }
+    for (const [k, v] of [...this.recoveryBlobs.entries()]) {
+      if (v.updated_at < cutoff) { this.recoveryBlobs.delete(k); pruned++; }
     }
     return pruned;
   }

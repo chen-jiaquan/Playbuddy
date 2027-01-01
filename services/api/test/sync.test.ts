@@ -104,4 +104,40 @@ describe('P3-04 E2EE 跨设备同步服务端不可读边界', () => {
     expect((await app.inject({ method: 'GET', url: '/v1/sync/blobs', headers: auth })).json().blobs).toHaveLength(0);
     await app.close();
   });
+
+  it('恢复密钥命名空间与 uid 解耦：换机后同一密钥可读写密文，无需 cloud_sync', async () => {
+    const app = createApp(config, { logger: false });
+    await app.ready();
+    const oldAuth = { authorization: `Bearer ${await silentToken(app, 'wechat-old-phone')}` };
+    const newAuth = { authorization: `Bearer ${await silentToken(app, 'wechat-new-phone')}` };
+    const recoveryId = 'A'.repeat(43);
+    const otherId = 'B'.repeat(43);
+    const ciphertext = 'QUJDREVGR0hJSktMTU5PUFFSU1RVVldYWVo=';
+    const nonce = 'AwMDAwMDAwMDAwMDAwMDAw==';
+    const plainMarker = '林老师·8600·品牌视觉方案终稿';
+
+    expect((await app.inject({ method: 'GET', url: `/v1/sync/recovery-blobs?recovery_id=${recoveryId}` })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/v1/sync/recovery-blobs?recovery_id=bad', headers: oldAuth })).statusCode).toBe(400);
+
+    const put = await app.inject({
+      method: 'PUT', url: '/v1/sync/recovery-blobs/local_case%3Acase-1',
+      headers: { ...oldAuth, 'x-recovery-id': recoveryId },
+      payload: { ciphertext, nonce }
+    });
+    expect(put.statusCode).toBe(204);
+
+    // 新设备是全新 uid 且未开启 cloud_sync，仍可凭恢复密钥指纹读取密文
+    const list = await app.inject({ method: 'GET', url: `/v1/sync/recovery-blobs?recovery_id=${recoveryId}`, headers: newAuth });
+    expect(list.statusCode).toBe(200);
+    expect(list.body).not.toContain(plainMarker);
+    expect(list.json().blobs[0]).toMatchObject({ blob_id: 'local_case:case-1', ciphertext, nonce });
+    expect((await app.inject({ method: 'GET', url: '/v1/sync/recovery-blobs?recovery_id=bad', headers: newAuth })).statusCode).toBe(400);
+    expect((await app.inject({ method: 'GET', url: `/v1/sync/recovery-blobs?recovery_id=${otherId}`, headers: newAuth })).json().blobs).toEqual([]);
+    expect((await app.inject({
+      method: 'DELETE', url: '/v1/sync/recovery-blobs/local_case%3Acase-1',
+      headers: { ...newAuth, 'x-recovery-id': recoveryId }
+    })).statusCode).toBe(204);
+    expect((await app.inject({ method: 'GET', url: `/v1/sync/recovery-blobs?recovery_id=${recoveryId}`, headers: oldAuth })).json().blobs).toEqual([]);
+    await app.close();
+  });
 });

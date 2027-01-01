@@ -42,6 +42,7 @@ __export(miniprogram_entry_exports, {
   deriveCaseFingerprint: () => deriveCaseFingerprint,
   deriveKeyFromRecovery: () => deriveKeyFromRecovery,
   derivePseudonymId: () => derivePseudonymId,
+  deriveRecoverySyncKey: () => deriveRecoverySyncKey,
   deriveState: () => deriveState,
   deriveSyncKey: () => deriveSyncKey,
   detectEmittedNoPromiseDate: () => detectEmittedNoPromiseDate,
@@ -63,6 +64,7 @@ __export(miniprogram_entry_exports, {
   overdueToBucket: () => overdueToBucket,
   percentileDays: () => percentileDays,
   pickTiming: () => pickTiming,
+  recoveryIdFromKey: () => recoveryIdFromKey,
   renderTone: () => renderTone,
   roundToStep: () => roundToStep,
   scanNoAutoSend: () => scanNoAutoSend,
@@ -4402,6 +4404,23 @@ function deriveSyncKey(privateKeyB64, peerPublicKeyB64, uid) {
 function deriveKeyFromRecovery(recoveryKeyB64, uid) {
   const ikm = hkdf(sha256, base64ToBytes(recoveryKeyB64), utf8ToBytes("tuoda-recovery-v1"), utf8ToBytes(uid), 32);
   return bytesToBase64(ikm);
+}
+function recoveryKeyBytes(recoveryKeyB64) {
+  let bytes;
+  try {
+    bytes = base64ToBytes(recoveryKeyB64);
+  } catch {
+    throw new Error("INVALID_RECOVERY_KEY");
+  }
+  if (bytes.length !== 32)
+    throw new Error("INVALID_RECOVERY_KEY");
+  return bytes;
+}
+function recoveryIdFromKey(recoveryKeyB64) {
+  return bytesToBase64(sha256(recoveryKeyBytes(recoveryKeyB64))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function deriveRecoverySyncKey(recoveryKeyB64) {
+  return bytesToBase64(hkdf(sha256, recoveryKeyBytes(recoveryKeyB64), utf8ToBytes("tuoda-recovery-v1"), utf8ToBytes("tuoda-recovery-sync-key"), 32));
 }
 function generateRecoveryKey() {
   return bytesToBase64(randomBytes(32));

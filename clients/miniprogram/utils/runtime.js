@@ -13,9 +13,9 @@ const ALLOWED_PATHS = new Set([
   '/v1/payment-tickets', '/v1/account', '/v1/community/items',
   '/v1/community/submissions', '/v1/community/adoptions', '/v1/projections',
   '/v1/sync/blobs', '/v1/sync/devices', '/v1/sync/pairing-code',
-  '/v1/sync/recovery-key', '/v1/sync/retention'
+  '/v1/sync/recovery-key', '/v1/sync/recovery-blobs', '/v1/sync/retention'
 ]);
-const ALLOWED_PATH_PREFIXES = ['/v1/sync/blobs/', '/v1/sync/devices/'];
+const ALLOWED_PATH_PREFIXES = ['/v1/sync/blobs/', '/v1/sync/devices/', '/v1/sync/recovery-blobs/'];
 const OUTBOUND_GUARD_EXEMPT = new Set(['/v1/parse/text']);
 const AUTH_EXEMPT_PATHS = new Set(['/v1/auth/silent', '/v1/auth/refresh']);
 
@@ -213,10 +213,11 @@ function createCapturePort(wx) {
 /** 出站传输闸门：路径白名单 + 域一字段拦截；任何请求体不得携带 local_* 字段 */
 function createTransport(wx, baseUrl, getToken) {
   function guard(path, data, method) {
-    if (!ALLOWED_PATHS.has(path) && !ALLOWED_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))) {
+    const cleanPath = path.split('?')[0];
+    if (!ALLOWED_PATHS.has(cleanPath) && !ALLOWED_PATH_PREFIXES.some((prefix) => cleanPath.startsWith(prefix))) {
       throw new Error(`OUTBOUND_PATH_BLOCKED:${path}`);
     }
-    if (method === 'GET' || data === undefined || OUTBOUND_GUARD_EXEMPT.has(path)) return;
+    if (method === 'GET' || data === undefined || OUTBOUND_GUARD_EXEMPT.has(cleanPath)) return;
     if (path === '/v1/projections') {
       const check = validateProjectionPayload(data, core.DEFAULT_RULESET);
       if (!check.ok) throw new Error(check.reject_code || 'PROJECTION_REJECTED');
@@ -379,7 +380,7 @@ function createRuntime(wx, options = {}) {
     async post(path, data, headers) { return transport.request({ method: 'POST', path, data, headers }); },
     async patch(path, data, headers) { return transport.request({ method: 'PATCH', path, data, headers }); },
     async put(path, data, headers) { return transport.request({ method: 'PUT', path, data, headers }); },
-    async delete(path) { return transport.request({ method: 'DELETE', path }); },
+    async delete(path, headers) { return transport.request({ method: 'DELETE', path, headers }); },
     uploadImage: transport.uploadImage
   };
   const runtime = {

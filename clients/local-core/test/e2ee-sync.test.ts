@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { gcm } from '@noble/ciphers/aes.js';
-import { base64ToBytes, bytesToBase64, decryptBlob, deriveKeyFromRecovery, deriveSyncKey, encryptBlob, generateRecoveryKey, generateX25519KeyPair, isRetentionDays, wrapRecoveryKey } from '../src/e2ee-sync.js';
+import { base64ToBytes, bytesToBase64, decryptBlob, deriveKeyFromRecovery, deriveRecoverySyncKey, deriveSyncKey, encryptBlob, generateRecoveryKey, generateX25519KeyPair, isRetentionDays, recoveryIdFromKey, wrapRecoveryKey } from '../src/e2ee-sync.js';
 
 describe('P3-04 E2EE 跨设备同步内核', () => {
   it('base64 编解码与 X25519 协商两端一致', () => {
@@ -42,6 +42,25 @@ describe('P3-04 E2EE 跨设备同步内核', () => {
     expect(unwrapped).toBe(recovery);
     expect(deriveKeyFromRecovery(unwrapped, 'uid-1')).toBe(deriveKeyFromRecovery(recovery, 'uid-1'));
     expect(deriveKeyFromRecovery(recovery, 'uid-1')).not.toBe(deriveKeyFromRecovery(recovery, 'uid-2'));
+  });
+
+  it('恢复密钥派生与 uid 解耦，换机/重装后同一密钥可恢复密文', () => {
+    const recovery = generateRecoveryKey();
+    const rid = recoveryIdFromKey(recovery);
+    expect(rid).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(rid).toBe(recoveryIdFromKey(recovery));
+    expect(deriveRecoverySyncKey(recovery)).toBe(deriveRecoverySyncKey(recovery));
+
+    const plain = JSON.stringify({ client: '林老师', amount: '8600', delivery: '品牌视觉方案终稿' });
+    const blobId = 'local_case:case-1';
+    const blob = encryptBlob(deriveRecoverySyncKey(recovery), blobId, plain);
+    expect(blob.ciphertext).not.toContain('林老师');
+    expect(decryptBlob(deriveRecoverySyncKey(recovery), blobId, blob)).toBe(plain);
+
+    const other = generateRecoveryKey();
+    expect(recoveryIdFromKey(other)).not.toBe(rid);
+    expect(() => decryptBlob(deriveRecoverySyncKey(other), blobId, blob)).toThrow();
+    expect(() => recoveryIdFromKey('not-base64')).toThrow('INVALID_RECOVERY_KEY');
   });
 
   it('留存策略仅允许 90 / 180 / 365 天', () => {

@@ -15,6 +15,10 @@ Page({
     pairingCode: '',
     retentionDays: 90,
     deviceCount: 0,
+    hasRecoveryBackup: false,
+    recoveryKeyVisible: false,
+    recoveryKey: '',
+    restoreKeyInput: '',
     policyUrl: config.PRIVACY_POLICY_URL,
     complaintChannel: config.COMPLAINT_CHANNEL
   },
@@ -27,7 +31,8 @@ Page({
       contribute: consent.opted_in === 1,
       cloudSync: consent.cloud_sync === 1,
       privacyAccepted: pb.privacyAccepted(),
-      rulesetVersion: pb.getRulesetVersion()
+      rulesetVersion: pb.getRulesetVersion(),
+      hasRecoveryBackup: pb.hasLocalRecoveryKey()
     })
   },
   toggleContribute(e) {
@@ -123,6 +128,74 @@ Page({
     } catch {
       wx.showToast({ title: '留存策略更新失败', icon: 'none' })
     }
+  },
+  async createRecoveryBackup() {
+    wx.showModal({
+      title: '生成恢复密钥并开启 E2EE 备份',
+      content: '将生成 32 字节恢复密钥，本机四张加密表以该密钥加密后上传为不可读密文（与 uid 无关）。密钥只在本机展示，服务端无法解密；请抄录并离线保管，换机或重装时凭它恢复档案。是否继续？',
+      confirmText: '生成并备份',
+      success: async (res) => {
+        if (!res.confirm) return
+        try {
+          const key = await app.tuoda.syncCreateRecoveryBackup()
+          this.setData({ recoveryKey: key, recoveryKeyVisible: true, hasRecoveryBackup: true })
+          wx.showToast({ title: '已生成并上传加密备份', icon: 'none' })
+        } catch (e) {
+          wx.showToast({ title: String(e && e.message || '备份失败').slice(0, 20), icon: 'none' })
+        }
+      }
+    })
+  },
+  revealRecoveryKey() {
+    // 仅显示本机已保存的恢复密钥，不重新生成
+    const stored = app.tuoda.getLocalRecoveryKey()
+    if (stored) this.setData({ recoveryKey: stored, recoveryKeyVisible: true })
+    else wx.showToast({ title: '未找到本机恢复密钥', icon: 'none' })
+  },
+  copyRecoveryKey() {
+    if (!this.data.recoveryKey) return
+    app.tuoda.runtime.clipboard.writeText(this.data.recoveryKey)
+    wx.showToast({ title: '恢复密钥已复制，请离线保管', icon: 'none' })
+  },
+  hideRecoveryKey() {
+    this.setData({ recoveryKeyVisible: false, recoveryKey: '' })
+  },
+  onRestoreKeyInput(e) {
+    this.setData({ restoreKeyInput: e.detail.value })
+  },
+  async restoreFromRecovery() {
+    const key = String(this.data.restoreKeyInput || '').trim()
+    if (!key) {
+      wx.showToast({ title: '请先粘贴恢复密钥', icon: 'none' })
+      return
+    }
+    try {
+      const res = await app.tuoda.syncRestoreFromRecovery(key)
+      this.setData({ hasRecoveryBackup: true, recoveryKeyVisible: false, recoveryKey: '', restoreKeyInput: '' })
+      wx.showToast({ title: `已恢复 ${res.restored} 条本机档案`, icon: 'none' })
+      wx.reLaunch({ url: '/pages/home/home' })
+    } catch (e) {
+      wx.showToast({ title: String(e && e.message || '恢复失败').slice(0, 20), icon: 'none' })
+    }
+  },
+  deleteRecoveryBackup() {
+    wx.showModal({
+      title: '删除云端 E2EE 备份',
+      content: '将删除该恢复密钥对应的全部云端密文，并清除本机恢复密钥；删除后无法再从云端恢复档案，是否继续？',
+      confirmText: '确认删除',
+      confirmColor: '#9B5B4E',
+      success: async (res) => {
+        if (!res.confirm) return
+        try {
+          const key = app.tuoda.getLocalRecoveryKey()
+          if (key) await app.tuoda.syncDeleteRecoveryBackup(key)
+          this.setData({ hasRecoveryBackup: false, recoveryKeyVisible: false, recoveryKey: '' })
+          wx.showToast({ title: '云端备份已删除', icon: 'none' })
+        } catch {
+          wx.showToast({ title: '删除失败，请重试', icon: 'none' })
+        }
+      }
+    })
   },
   openPrivacy() {
     const url = this.data.policyUrl

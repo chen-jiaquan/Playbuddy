@@ -217,4 +217,70 @@ describe('P3 G2 社区与 opt-in 投影闭环', () => {
     expect(await pb.syncDownloadBlobs(recoveryKey)).toEqual([]);
     await app.close();
   });
+
+  it('换机/重装 E2EE 恢复：旧机生成恢复密钥加密备份，新机（不同 uid）凭密钥还原本机四表', async () => {
+    const config = loadConfig({
+      NODE_ENV: 'test', STORE_DRIVER: 'memory',
+      JWT_SECRET: 'test-secret-at-least-32-bytes-long-0123456789'
+    });
+    const app = createApp(config, { logger: false });
+    await app.ready();
+
+    function bridge(h: ReturnType<typeof createWxHarness>) {
+      h.wx.request = async (args: any) => {
+        h.outbound.push({ method: args.method || 'GET', url: args.url, data: args.data, headers: args.header });
+        const res = await app.inject({
+          method: args.method || 'GET', url: args.url.replace(h.baseUrl, ''),
+          headers: args.header || {}, payload: args.data
+        });
+        let data: unknown = res.body;
+        try { data = JSON.parse(res.body); } catch { /* plain */ }
+        args.success({ statusCode: res.statusCode, data, header: res.headers });
+      };
+    }
+
+    const oldDevice = createWxHarness({ loginCode: 'old-device-login-code' });
+    bridge(oldDevice);
+    await oldDevice.bootApp();
+    const oldPb = oldDevice.app.tuoda;
+    oldPb.acceptPrivacy();
+    await oldPb.setConsent({ cloud_sync: 1 });
+    const oldCase = await oldPb.newCase('quick', []);
+    await oldPb.confirmSummary(oldCase.case_id, goldenFields());
+
+    const recoveryKey = await oldPb.syncCreateRecoveryBackup();
+    expect(recoveryKey).toMatch(/^[A-Za-z0-9+/]{43}=$/);
+    const backupReqs = oldDevice.outbound.filter((r) => r.url.includes('/v1/sync/recovery-blobs'));
+    expect(backupReqs.length).toBeGreaterThan(1);
+    for (const req of backupReqs) {
+      expect(JSON.stringify(req.data || {})).not.toContain('林老师');
+      expect(JSON.stringify(req.data || {})).not.toContain('8600');
+      expect(JSON.stringify(req.data || {})).not.toContain(recoveryKey);
+      if (req.method !== 'GET') expect(req.headers?.['X-Recovery-Id']).toBe(core.recoveryIdFromKey(recoveryKey));
+    }
+
+    // 模拟换机/重装：全新安装存储、全新登录 code → 不同 uid、无 cloud_sync 同意
+    const newDevice = createWxHarness({ loginCode: 'brand-new-phone-login-code' });
+    bridge(newDevice);
+    await newDevice.bootApp();
+    const newPb = newDevice.app.tuoda;
+    newPb.acceptPrivacy();
+    expect(newPb.listCases()).toHaveLength(0);
+    expect(newPb.getConsent().cloud_sync).toBe(0);
+
+    const restored = await newPb.syncRestoreFromRecovery(recoveryKey);
+    expect(restored.restored).toBeGreaterThanOrEqual(2);
+    expect(newPb.currentCase().case_id).toBe(oldCase.case_id);
+    expect(newPb.currentCase().fields.find((f: any) => f.key === 'client').value).toBe('林老师');
+    expect(newPb.currentCase().fields.find((f: any) => f.key === 'amount').value).toBe('8600');
+    expect(newPb.hasLocalRecoveryKey()).toBe(true);
+
+    await newPb.syncDeleteRecoveryBackup(recoveryKey);
+    expect(newPb.hasLocalRecoveryKey()).toBe(false);
+    expect((await app.inject({
+      method: 'GET', url: `/v1/sync/recovery-blobs?recovery_id=${core.recoveryIdFromKey(recoveryKey)}`,
+      headers: { authorization: `Bearer ${newDevice.wx.getStorageSync('tuoda.session.token')}` }
+    })).json().blobs).toEqual([]);
+    await app.close();
+  });
 });

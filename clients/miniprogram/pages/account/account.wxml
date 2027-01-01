@@ -83,6 +83,32 @@
     </view>
   </view>
 
+  <view class="card soft-card">
+    <view class="eyebrow">换机 / 重装恢复 · 凭恢复密钥</view>
+    <view class="sub">所有客户档案仅以 E2EE 密文备份，服务端不可读；恢复密钥与 uid 无关，换机或重装后凭密钥即可还原。</view>
+    <button wx:if="{{!hasRecoveryBackup}}" class="btn-primary mt" bindtap="createRecoveryBackup">生成恢复密钥并开启自动备份</button>
+    <view wx:else class="privacy-list">
+      <view class="row between"><text>本机 E2EE 自动备份</text><text class="pill">已开启</text></view>
+      <view class="row between mt">
+        <text class="link-btn" bindtap="revealRecoveryKey">查看 / 复制恢复密钥</text>
+        <text class="link-btn" bindtap="deleteRecoveryBackup">删除云端备份</text>
+      </view>
+    </view>
+    <view wx:if="{{recoveryKeyVisible}}" class="recovery-box">
+      <view class="muted">请抄录并离线保管，服务端无法解密或找回：</view>
+      <view class="mono recovery-key">{{recoveryKey}}</view>
+      <view class="row between mt">
+        <text class="link-btn" bindtap="copyRecoveryKey">复制密钥</text>
+        <text class="link-btn" bindtap="hideRecoveryKey">隐藏</text>
+      </view>
+    </view>
+    <view class="restore-box">
+      <view class="acct-title">在新设备上恢复本机档案</view>
+      <input class="input" placeholder="粘贴旧设备保存的恢复密钥" value="{{restoreKeyInput}}" bindinput="onRestoreKeyInput"/>
+      <button class="btn-ghost mt" bindtap="restoreFromRecovery">从恢复密钥还原</button>
+    </view>
+  </view>
+
   <view class="card dashed">
     <view class="eyebrow">删除权与注销</view>
     <view class="sub">本机数据由你自己掌控；服务端仅保存匿名身份映射与同意状态。</view>

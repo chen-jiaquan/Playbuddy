@@ -66,10 +66,28 @@ export function deriveSyncKey(privateKeyB64: string, peerPublicKeyB64: string, u
   return bytesToBase64(ikm);
 }
 
-/** 由用户恢复密钥派生跨设备主密钥（HKDF-SHA256）。 */
+/** 由用户恢复密钥派生同 uid 设备组主密钥（HKDF-SHA256，保留兼容）。 */
 export function deriveKeyFromRecovery(recoveryKeyB64: string, uid: string): string {
   const ikm = hkdf(sha256, base64ToBytes(recoveryKeyB64), utf8ToBytes('tuoda-recovery-v1'), utf8ToBytes(uid), 32);
   return bytesToBase64(ikm);
+}
+
+function recoveryKeyBytes(recoveryKeyB64: string): Uint8Array {
+  let bytes: Uint8Array;
+  try { bytes = base64ToBytes(recoveryKeyB64); }
+  catch { throw new Error('INVALID_RECOVERY_KEY'); }
+  if (bytes.length !== 32) throw new Error('INVALID_RECOVERY_KEY');
+  return bytes;
+}
+
+/** 恢复密钥指纹：base64url(SHA-256(recoveryKey))，与 uid 无关，作为跨设备/换机恢复命名空间 */
+export function recoveryIdFromKey(recoveryKeyB64: string): string {
+  return bytesToBase64(sha256(recoveryKeyBytes(recoveryKeyB64))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** 由用户恢复密钥直接派生跨设备主密钥（与 uid 解耦，换机/重装后同一恢复密钥可解同一密文） */
+export function deriveRecoverySyncKey(recoveryKeyB64: string): string {
+  return bytesToBase64(hkdf(sha256, recoveryKeyBytes(recoveryKeyB64), utf8ToBytes('tuoda-recovery-v1'), utf8ToBytes('tuoda-recovery-sync-key'), 32));
 }
 
 export function generateRecoveryKey(): string {

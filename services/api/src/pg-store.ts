@@ -557,6 +557,29 @@ export class PgStore implements Store {
       [uid, days]
     ).then(() => undefined));
   }
+  async putRecoveryBlob(recoveryId: string, blobId: string, ciphertext: string, nonce: string): Promise<void> {
+    return this.tx('app_api', null, (c) => c.query(
+      `INSERT INTO sync_recovery_blob(recovery_id, blob_id, ciphertext, nonce, updated_at) VALUES ($1,$2,$3,$4,now()::text)
+       ON CONFLICT (recovery_id, blob_id) DO UPDATE SET ciphertext=EXCLUDED.ciphertext, nonce=EXCLUDED.nonce, updated_at=EXCLUDED.updated_at`,
+      [recoveryId, blobId, ciphertext, nonce]
+    ).then(() => undefined));
+  }
+  async listRecoveryBlobs(recoveryId: string) {
+    return this.tx('app_api', null, async (c) => {
+      const r = await c.query('SELECT blob_id, ciphertext, nonce, updated_at FROM sync_recovery_blob WHERE recovery_id=$1', [recoveryId]);
+      return r.rows as Array<{ blob_id: string; ciphertext: string; nonce: string; updated_at: string }>;
+    });
+  }
+  async deleteRecoveryBlob(recoveryId: string, blobId: string): Promise<void> {
+    return this.tx('app_api', null, (c) => c.query(
+      'DELETE FROM sync_recovery_blob WHERE recovery_id=$1 AND blob_id=$2', [recoveryId, blobId]
+    ).then(() => undefined));
+  }
+  async deleteRecoveryBlobs(recoveryId: string): Promise<void> {
+    return this.tx('app_api', null, (c) => c.query(
+      'DELETE FROM sync_recovery_blob WHERE recovery_id=$1', [recoveryId]
+    ).then(() => undefined));
+  }
   async pruneExpiredSyncBlobs(days: number | null, now = new Date().toISOString()): Promise<number> {
     return this.tx('app_worker', null, async (c) => {
       if (days === null) {
@@ -564,11 +587,16 @@ export class PgStore implements Store {
           `DELETE FROM sync_blob b WHERE b.updated_at <
              (now()::text::timestamp - COALESCE((SELECT retention_days FROM sync_settings s WHERE s.uid=b.uid), 90) * INTERVAL '1 day')::text`
         );
-        return r.rowCount ?? 0;
+        const r2 = await c.query(
+          `DELETE FROM sync_recovery_blob WHERE updated_at <
+             (now()::text::timestamp - 90 * INTERVAL '1 day')::text`
+        );
+        return (r.rowCount ?? 0) + (r2.rowCount ?? 0);
       }
       const cutoff = new Date(new Date(now).getTime() - days * 86400000).toISOString();
       const r = await c.query('DELETE FROM sync_blob WHERE updated_at < $1', [cutoff]);
-      return r.rowCount ?? 0;
+      const r2 = await c.query('DELETE FROM sync_recovery_blob WHERE updated_at < $1', [cutoff]);
+      return (r.rowCount ?? 0) + (r2.rowCount ?? 0);
     });
   }
 }

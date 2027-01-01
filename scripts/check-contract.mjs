@@ -19,7 +19,7 @@ const projectionSchema = spec.components?.schemas?.AggEventProjection;
 if (projectionSchema?.additionalProperties !== false) failures.push('AggEventProjection must set additionalProperties: false');
 
 // 2. 服务端 SQL 不得创建域一 local_* 表
-for (const file of ['deploy/db/001_server_schema.sql', 'deploy/db/002_roles_rls.sql', 'deploy/db/003_subject_migration_readiness.sql']) {
+for (const file of ['deploy/db/001_server_schema.sql', 'deploy/db/002_roles_rls.sql', 'deploy/db/003_subject_migration_readiness.sql', 'deploy/db/005_recovery_sync.sql']) {
   const sql = read(file).replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   if (/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?local_/i.test(sql)) failures.push(`local_* table in ${file}`);
   if (/SERIAL|AUTOINCREMENT/i.test(sql)) failures.push(`auto-increment PK in ${file}`);
