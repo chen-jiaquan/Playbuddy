@@ -121,4 +121,26 @@ describe('P1-09 小程序 ↔ 服务端端云联调（同源内存驱动）', ()
     await expect(pb.setConsent({ opted_in: 1 })).resolves.toMatchObject({ opted_in: 1 });
     expect(pb.getConsent().opted_in).toBe(1);
   });
+
+  it('访问令牌过期时自动刷新并重试图片上传', async () => {
+    const h = createWxHarness({
+      responders: {
+        '/v1/parse/upload-ticket': (req) => req.headers?.Authorization === 'Bearer fresh-token'
+          ? { status: 200, data: { upload_token: 'upload-ticket-2', expires_in: 300 } }
+          : { status: 401, data: { code: 'UNAUTHORIZED', message: 'invalid or expired access token' } },
+        '/v1/auth/refresh': () => ({ status: 200, data: { access_token: 'fresh-token', refresh_token: 'r2', expires_in: 900 } }),
+        '/v1/parse/image': (req) => req.formData?.upload_token === 'upload-ticket-2'
+          ? { status: 200, data: { source: 'image_ocr', fields: [], ruleset_version: '1.0.0', ttl_seconds: 60 } }
+          : { status: 401, data: { code: 'UNAUTHORIZED', message: 'invalid or expired upload ticket' } }
+      }
+    });
+    await h.bootApp();
+    h.wx.setStorageSync('tuoda.session.token', 'expired-token');
+
+    const result = await h.app.tuoda.parseImage('/tmp/chat.png');
+    expect(result.source_channel).toBe('image_ocr');
+    expect(h.wx.getStorageSync('tuoda.session.token')).toBe('fresh-token');
+    expect(h.outbound.some((r: any) => r.url.endsWith('/v1/auth/refresh'))).toBe(true);
+    expect(h.outbound.some((r: any) => r.url.endsWith('/v1/parse/image') && r.formData?.upload_token === 'upload-ticket-2')).toBe(true);
+  });
 });

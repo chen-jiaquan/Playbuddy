@@ -211,7 +211,7 @@ function createCapturePort(wx) {
 }
 
 /** 出站传输闸门：路径白名单 + 域一字段拦截；任何请求体不得携带 local_* 字段 */
-function createTransport(wx, baseUrl, getToken) {
+function createTransport(wx, baseUrl, getToken, refreshAuth) {
   function guard(path, data, method) {
     const cleanPath = path.split('?')[0];
     if (!ALLOWED_PATHS.has(cleanPath) && !ALLOWED_PATH_PREFIXES.some((prefix) => cleanPath.startsWith(prefix))) {
@@ -226,23 +226,35 @@ function createTransport(wx, baseUrl, getToken) {
     if (hits.length > 0) throw new Error(`OUTBOUND_FORBIDDEN_FIELDS:${hits.join(',')}`);
   }
 
-  function request({ method = 'GET', path, data, headers = {}, filePath, name = 'file' }) {
-    guard(path, data, method.toUpperCase());
+  function attempt(options, retried) {
+    const path = options.path;
     const token = AUTH_EXEMPT_PATHS.has(path) ? '' : (getToken ? getToken() : '');
-    const header = Object.assign({}, headers);
+    const header = Object.assign({}, options.headers);
     if (token) header.Authorization = `Bearer ${token}`;
     return new Promise((resolve, reject) => {
       const base = Object.assign({
         url: `${baseUrl.replace(/\/$/, '')}${path}`,
-        method: method.toUpperCase(),
+        method: (options.method || 'GET').toUpperCase(),
         header,
         success: (res) => resolve({ status: res.statusCode, data: res.data, headers: res.header || {} }),
         fail: reject
-      }, filePath
-        ? { filePath, name }
-        : (data !== undefined ? { data } : {}));
+      }, options.filePath
+        ? { filePath: options.filePath, name: options.name || 'file' }
+        : (options.data !== undefined ? { data: options.data } : {}));
       wx.request(base);
+    }).then(async (res) => {
+      // 访问令牌 15 分钟过期；401 时先刷新令牌再重试一次，避免长时间停留在小程序后操作失败
+      if (res.status === 401 && !retried && refreshAuth && !AUTH_EXEMPT_PATHS.has(path)) {
+        const ok = await refreshAuth().catch(() => false);
+        if (ok) return attempt(options, true);
+      }
+      return res;
     });
+  }
+
+  function request(options) {
+    guard(options.path, options.data, (options.method || 'GET').toUpperCase());
+    return attempt(options, false);
   }
 
   function uploadImage(filePath) {
@@ -279,6 +291,7 @@ function createTransport(wx, baseUrl, getToken) {
 
 function createIdentityPort(wx, transport, onAuthenticated) {
   const TOKEN_KEY = 'tuoda.session.token';
+  const REFRESH_KEY = 'tuoda.session.refresh_token';
   const DEV_INSTALL_KEY = 'tuoda.dev.install_id';
 
   function isDevTools() {
@@ -305,6 +318,7 @@ function createIdentityPort(wx, transport, onAuthenticated) {
   function applyAuth(res) {
     if (res.status === 200 && res.data && res.data.access_token) {
       this.setToken(res.data.access_token);
+      if (res.data.refresh_token) this.setRefreshToken(res.data.refresh_token);
       if (onAuthenticated) onAuthenticated(res.data.uid);
       return res.data;
     }
@@ -322,21 +336,47 @@ function createIdentityPort(wx, transport, onAuthenticated) {
     });
   }
 
+  async function refresh() {
+    const rt = wx.getStorageSync(REFRESH_KEY);
+    if (rt) {
+      try {
+        const res = await transport.request({
+          method: 'POST', path: '/v1/auth/refresh',
+          data: { refresh_token: rt }
+        });
+        if (res.status === 200 && res.data && res.data.access_token) {
+          this.setToken(res.data.access_token);
+          if (res.data.refresh_token) this.setRefreshToken(res.data.refresh_token);
+          return true;
+        }
+      } catch { /* 网络异常时退回静默登录 */ }
+    }
+    this.clearToken();
+    try { await silentId.call(this); return true; } catch { return false; }
+  }
+
+  function silentId() {
+    // wx.login 的 code 一次性且每次不同；开发态服务端以 credential 哈希模拟主体，
+    // 若直接传 code 会导致每次启动都换 uid、本机密钥派生变化从而旧密文解不开。
+    if (isDevTools()) return requestSilent.call(this, devInstallId());
+    return new Promise((resolve, reject) => {
+      wx.login({
+        success: ({ code }) => requestSilent.call(this, code).then(resolve, reject),
+        fail: reject
+      });
+    });
+  }
+
   return {
     token() { return wx.getStorageSync(TOKEN_KEY) || ''; },
     setToken(token) { wx.setStorageSync(TOKEN_KEY, token); },
-    clearToken() { wx.removeStorageSync(TOKEN_KEY); },
-    silentId() {
-      // wx.login 的 code 一次性且每次不同；开发态服务端以 credential 哈希模拟主体，
-      // 若直接传 code 会导致每次启动都换 uid、本机密钥派生变化从而旧密文解不开。
-      if (isDevTools()) return requestSilent.call(this, devInstallId());
-      return new Promise((resolve, reject) => {
-        wx.login({
-          success: ({ code }) => requestSilent.call(this, code).then(resolve, reject),
-          fail: reject
-        });
-      });
-    }
+    setRefreshToken(token) { wx.setStorageSync(REFRESH_KEY, token); },
+    clearToken() {
+      wx.removeStorageSync(TOKEN_KEY);
+      wx.removeStorageSync(REFRESH_KEY);
+    },
+    refresh,
+    silentId
   };
 }
 
@@ -382,8 +422,10 @@ function createNotifyPort(wx) {
 function createRuntime(wx, options = {}) {
   const baseUrl = options.baseUrl || DEFAULT_BASE_URL;
   const cipher = options.cipher || createWechatCipher(wx, options);
-  const transport = createTransport(wx, baseUrl, () => identity.token());
+  let refreshAuth = null;
+  const transport = createTransport(wx, baseUrl, () => identity.token(), () => refreshAuth && refreshAuth.call(identity));
   const identity = createIdentityPort(wx, transport, (uid) => cipher.keyManager.setUid(uid));
+  refreshAuth = identity.refresh;
   let storePort = options.secureStore || null;
   const api = {
     async get(path, headers) { return transport.request({ method: 'GET', path, headers }); },

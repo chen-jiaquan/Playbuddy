@@ -10,6 +10,7 @@ export interface OutboundRecord {
   data?: unknown;
   headers?: Record<string, string>;
   filePath?: string;
+  formData?: Record<string, string>;
 }
 
 export interface FakeWxOptions {
@@ -29,6 +30,8 @@ export function createWxHarness(options: FakeWxOptions = {}) {
   const baseUrl = options.baseUrl || 'https://api.tuoda.example';
   const defaultResponders: Record<string, (req: OutboundRecord) => { status: number; data?: unknown; header?: Record<string, string> }> = {
     '/v1/auth/silent': () => ({ status: 200, data: { uid: 'dev_uid', access_token: 'test-token', refresh_token: 'r', expires_in: 3600 } }),
+    '/v1/auth/refresh': () => ({ status: 200, data: { access_token: 'test-token', refresh_token: 'r', expires_in: 3600 } }),
+    '/v1/parse/upload-ticket': () => ({ status: 200, data: { upload_token: 'upload-ticket-1', expires_in: 300 } }),
     '/v1/capabilities': () => ({ status: 200, data: { community_enabled: false, projection_enabled: false, ruleset_version: '1.0.0' } }),
     '/v1/consent': (req) => req.method === 'GET'
       ? { status: 200, data: { opted_in: 0, cloud_sync: 0 } }
@@ -83,6 +86,7 @@ export function createWxHarness(options: FakeWxOptions = {}) {
         method: 'POST',
         url: args.url,
         filePath: args.filePath,
+        formData: args.formData,
         headers: args.header
       };
       outbound.push(req);
