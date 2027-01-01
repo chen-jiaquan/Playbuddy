@@ -90,4 +90,13 @@
       <text class="arrow">›</text>
     </view>
   </view>
+
+  <view class="privacy-mask" wx:if="{{privacyPromptVisible}}">
+    <view class="privacy-dialog">
+      <view class="privacy-title">开始前，先说清隐私边界</view>
+      <view class="privacy-body">我们只用您主动选择的一张截图或粘贴文字来判断「该不该催、用什么分寸催」。客户称呼、金额、交付原文、日期、承诺原文与文案原文全部加密保存在您的设备本地，不上传、不读取聊天记录、不代发消息。继续使用前请阅读《隐私政策》。</view>
+      <button class="btn-primary privacy-agree" bindtap="agreePrivacy">同意并继续</button>
+      <view class="privacy-secondary" bindtap="openPrivacyPolicy">阅读完整政策</view>
+    </view>
+  </view>
 </view>

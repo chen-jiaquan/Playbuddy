@@ -15,6 +15,7 @@ function fieldOf(fields, key) {
 Page({
   data: {
     privacyAccepted: false,
+    privacyPromptVisible: false,
     caseInfo: null,
     pendingCapture: null,
     archives: [],
@@ -41,6 +42,7 @@ Page({
       }))
     this.setData({
       privacyAccepted: true,
+      privacyPromptVisible: false,
       caseInfo: current ? {
         case_id: current.case_id,
         client: fieldOf(current.fields, 'client'),
@@ -58,31 +60,27 @@ Page({
     })
   },
   showPrivacyPrompt() {
-    wx.showModal({
-      title: '开始前，先说清隐私边界',
-      content: '我们只用您主动选择的一张截图或粘贴文字来判断「该不该催、用什么分寸催」。客户称呼、金额、交付原文、日期、承诺原文与文案原文全部加密保存在您的设备本地，不上传、不读取聊天记录、不代发消息。继续使用前请阅读《隐私政策》。',
-      confirmText: '同意并继续',
-      cancelText: '阅读完整政策',
-      success: (res) => {
-        if (res.confirm) {
-          try {
-            app.tuoda.acceptPrivacy()
-            this.onShow()
-          } catch (e) {
-            console.error('[tuoda] 初始化本机加密存储失败', e)
-            wx.showModal({ title: '本机加密初始化失败', content: String(e && e.message || e).slice(0, 160), showCancel: false })
-          }
-        } else {
-          const url = require('../../utils/config.js').PRIVACY_POLICY_URL
-          if (url) {
-            app.tuoda.runtime.clipboard.writeText(url)
-            wx.showToast({ title: '政策链接已复制，阅读后可同意继续', icon: 'none' })
-          } else {
-            wx.showToast({ title: '隐私政策待 P0-1 定稿发布', icon: 'none' })
-          }
-        }
-      }
-    })
+    // 页内遮罩替代原生 wx.showModal，避免开发者工具连续弹窗被抑制而不显示
+    this.setData({ privacyPromptVisible: true })
+  },
+  agreePrivacy() {
+    try {
+      app.tuoda.acceptPrivacy()
+      this.setData({ privacyPromptVisible: false })
+      this.onShow()
+    } catch (e) {
+      console.error('[tuoda] 初始化本机加密存储失败', e)
+      wx.showModal({ title: '本机加密初始化失败', content: String(e && e.message || e).slice(0, 160), showCancel: false })
+    }
+  },
+  openPrivacyPolicy() {
+    const url = require('../../utils/config.js').PRIVACY_POLICY_URL
+    if (url) {
+      app.tuoda.runtime.clipboard.writeText(url)
+      wx.showToast({ title: '政策链接已复制，阅读后可同意继续', icon: 'none' })
+    } else {
+      wx.showToast({ title: '隐私政策待 P0-1 定稿发布', icon: 'none' })
+    }
   },
   async startFrom(sourceChannel, filePath, text) {
     if (!app.tuoda.privacyAccepted()) {

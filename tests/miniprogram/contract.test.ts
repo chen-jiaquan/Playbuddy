@@ -45,8 +45,11 @@ describe('G1 小程序页面契约与真实内核', () => {
 
     const home = h.page('home');
     await home.onShow();
-    expect(h.modals[0].content).toContain('加密保存在您的设备本地');
+    expect(home.data.privacyPromptVisible).toBe(true);
+    expect(h.app.tuoda.privacyAccepted()).toBe(false);
+    home.agreePrivacy();
     expect(h.app.tuoda.privacyAccepted()).toBe(true);
+    expect(home.data.privacyPromptVisible).toBe(false);
 
     // Summary：低把握字段提示 + 用户编辑即 conf=0
     await home.startFrom('quick', '', '');

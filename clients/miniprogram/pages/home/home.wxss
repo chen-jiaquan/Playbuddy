@@ -68,3 +68,39 @@
   font-size: 24rpx; margin-bottom: 0;
 }
 .bottom-link.dim { opacity: .55; }
+
+.privacy-mask {
+  position: fixed;
+  left: 0; top: 0; right: 0; bottom: 0;
+  background: rgba(20, 26, 22, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 40rpx;
+}
+.privacy-dialog {
+  width: 100%;
+  background: var(--card);
+  border-radius: 28rpx;
+  padding: 40rpx 36rpx 32rpx;
+  box-shadow: 0 20rpx 60rpx rgba(20, 26, 22, 0.18);
+}
+.privacy-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  margin-bottom: 20rpx;
+}
+.privacy-body {
+  font-size: 26rpx;
+  color: var(--ink-2);
+  line-height: 1.7;
+  margin-bottom: 32rpx;
+}
+.privacy-agree { width: 100%; }
+.privacy-secondary {
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--ink-3);
+  padding: 24rpx 0 4rpx;
+}
