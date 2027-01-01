@@ -14,7 +14,7 @@ COPY services/api/package.json ./services/api/
 COPY clients/local-core/package.json ./clients/local-core/
 RUN npm ci --include=dev
 COPY scripts ./scripts
-COPY docs/spec/ruleset.json ./docs/spec/ruleset.json
+COPY spec/ruleset.json ./spec/ruleset.json
 COPY packages/core ./packages/core
 COPY services/api ./services/api
 COPY clients/local-core ./clients/local-core

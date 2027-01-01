@@ -7,7 +7,7 @@ const read = (p) => readFileSync(resolve(root, p), 'utf8');
 const failures = [];
 
 // 1. OpenAPI 契约合法且不存在代发/聊天同步/个案上传端点
-const spec = YAML.parse(read('docs/spec/openapi.yaml'));
+const spec = YAML.parse(read('spec/openapi.yaml'));
 if (!spec?.openapi?.startsWith('3.')) failures.push('OpenAPI version missing');
 const forbiddenTokens = ['auto_send', 'send_message', 'push_message_to_contact', 'sync_chat_history', 'upload_local_case', '/admin/v1/users', '/admin/v1/cases', '/admin/v1/identity/'];
 for (const path of Object.keys(spec.paths ?? {})) {
@@ -45,8 +45,8 @@ for (const token of ['ADD COLUMN IF NOT EXISTS', 'DROP FUNCTION IF EXISTS pb_res
 }
 
 // 3. 规则包与 field-mapping.json 红线一致
-const ruleset = JSON.parse(read('docs/spec/ruleset.json'));
-const mapping = JSON.parse(read('docs/spec/field-mapping.json'));
+const ruleset = JSON.parse(read('spec/ruleset.json'));
+const mapping = JSON.parse(read('spec/field-mapping.json'));
 if (ruleset.redline_checks.length !== mapping.redline_checks.length) failures.push('redline checks count mismatch');
 for (const r of mapping.redline_checks) {
   const found = ruleset.redline_checks.find((x) => x.id === r.id && x.pattern === r.pattern);

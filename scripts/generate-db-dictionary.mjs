@@ -181,7 +181,7 @@ function parseTables(sql, onlyPrefix = null) {
   return { tables, indexes };
 }
 
-const local = parseTables(read('docs/spec/schema.sql'), 'local_');
+const local = parseTables(read('spec/schema.sql'), 'local_');
 const server = parseTables(read('deploy/db/001_server_schema.sql'));
 const allTables = [...local.tables, ...server.tables];
 const allIndexes = [...local.indexes, ...server.indexes];
@@ -232,8 +232,8 @@ overview.getRow(1).font = { name: FONT, size: 16, bold: true, color: { argb: 'FF
 overview.addRow([]);
 const meta = [
   ['文档版本', '1.0.0'],
-  ['对应规则包', 'docs/spec/ruleset.json v1.0.0'],
-  ['域一来源', 'docs/spec/schema.sql（仅 local_* 四表，仅客户端，服务端严禁建表）'],
+  ['对应规则包', 'spec/ruleset.json v1.0.0'],
+  ['域一来源', 'spec/schema.sql（仅 local_* 四表，仅客户端，服务端严禁建表）'],
   ['域二/域三/运维来源', 'deploy/db/001_server_schema.sql'],
   ['角色与 RLS 来源', 'deploy/db/002_roles_rls.sql'],
   ['表总数', allTables.length],
@@ -253,7 +253,7 @@ for (const domain of Object.keys(DOMAIN_FILL)) {
 overview.getRow(statStart - 1).font = { name: FONT, size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
 overview.getRow(statStart - 1).fill = HEADER_FILL;
 overview.addRow([]);
-overview.addRow(['同步约定', '后续任何数据库字段、表、索引、约束或权限调整，须在同一提交内修改 SQL 源文件并运行 npm run docs:db-dict 重新生成本文件；同时同步更新 docs/architecture.md 第 3.8 节约定与 docs/spec/field-mapping.json。']);
+overview.addRow(['同步约定', '后续任何数据库字段、表、索引、约束或权限调整，须在同一提交内修改 SQL 源文件并运行 npm run docs:db-dict 重新生成本文件；同时同步更新 docs/architecture.md 第 3.8 节约定与 spec/field-mapping.json。']);
 overview.getCell(overview.rowCount, 1).font = { name: FONT, size: 10, bold: true };
 overview.getColumn(1).width = 24;
 overview.getColumn(2).width = 20;
@@ -306,7 +306,7 @@ enumSheet.addRow(['表名', '字段/约束', '类型', '允许值或规则', '�
 for (const t of allTables) {
   for (const c of t.columns) {
     const chk = c.check || t.constraints.find((x) => x.includes(c.name) && /CHECK/i.test(x));
-    if (chk) enumSheet.addRow([t.name, c.name, '列级 CHECK', chk.replace(/^CHECK\s*\(/i, '').replace(/\)$/, ''), t.name.startsWith('local_') ? 'docs/spec/schema.sql' : 'deploy/db/001_server_schema.sql']);
+    if (chk) enumSheet.addRow([t.name, c.name, '列级 CHECK', chk.replace(/^CHECK\s*\(/i, '').replace(/\)$/, ''), t.name.startsWith('local_') ? 'spec/schema.sql' : 'deploy/db/001_server_schema.sql']);
   }
   for (const con of t.constraints) {
     if (!/^CHECK/i.test(con)) continue;
@@ -349,7 +349,7 @@ setWidths(rlsSheet, [32, 20, 100, 36]);
 // 7. 变更记录
 const changeSheet = wb.addWorksheet('变更记录');
 changeSheet.addRow(['日期', '版本', '变更表/字段', '变更内容', '来源提交/PR', '同步人']);
-changeSheet.addRow([new Date().toISOString().slice(0, 10), '1.0.0', '全部', '依据 001_server_schema.sql、002_roles_rls.sql 与 docs/spec/schema.sql 生成初版数据库字典', 'init', '—']);
+changeSheet.addRow([new Date().toISOString().slice(0, 10), '1.0.0', '全部', '依据 001_server_schema.sql、002_roles_rls.sql 与 spec/schema.sql 生成初版数据库字典', 'init', '—']);
 changeSheet.addRow([new Date().toISOString().slice(0, 10), '1.1.0', 'sync_blob / sync_device / sync_pairing / sync_recovery_escrow / sync_settings', '新增 P3-04 E2EE 跨设备同步表与按 uid 行级隔离 RLS；app_api 可读写、app_worker 仅按留存策略清理过期密文、pb_admin_ro 无权限；社区两表新增 submitted_at 用于 24h 复核 SLA', 'P3-04/P4', '—']);
 styleHeader(changeSheet);
 styleBody(changeSheet);

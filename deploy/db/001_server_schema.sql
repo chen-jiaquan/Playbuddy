@@ -1,6 +1,6 @@
 -- ============================================================
 -- 服务端数据库初始化脚本（仅域二 agg_* 与域三 community_* + 运维表）
--- 与 docs/spec/schema.sql 保持字段一致。
+-- 与 spec/schema.sql 保持字段一致。
 -- 重要：域一 local_*（local_client / local_case / local_decision_log /
 --       local_user_adoption）只存在于用户设备，严禁在本库创建。
 -- 主键统一 TEXT UUID/ULID（禁止 SERIAL/AUTOINCREMENT），agg_event 按月分区。

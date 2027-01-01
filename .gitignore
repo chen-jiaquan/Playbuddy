@@ -9,7 +9,8 @@ node_modules/
 dist/
 build/
 
-# 架构设计、规范与交互原型均纳入版本管理（docs/ 不得忽略）
+# 本地项目文档（不提交到 GitHub；构建/CI 依赖的契约与规则资产在 spec/）
+docs/
 
 # 编辑器与 IDE 数据
 .codebuddy/

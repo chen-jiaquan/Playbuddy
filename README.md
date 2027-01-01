@@ -8,14 +8,10 @@
 
 | 目录 | 内容 |
 | --- | --- |
-| `docs/architecture.md` | 系统架构设计（三域数据边界、决策引擎、服务端与 Web 管理后台、Docker 部署、ADR） |
-| `docs/` | **仅存项目文档**（架构、规范、契约、政策、任务清单、数据库字典、性能报告），不存可运行代码 |
+| `spec/` | **纳入版本管理的契约与规则资产**：`ruleset.json`、`openapi.yaml`、`field-mapping.json`、`schema.sql`（构建、CI 与数据库字典生成均依赖此目录） |
+| `docs/` | **仅存本地项目文档**（架构、隐私政策、开发任务清单、数据库字典、性能报告、页面契约等），不存可运行代码；已加入 `.gitignore`，不同步到 GitHub |
 | `prototypes/index.html` | Web 交互原型（8 步用户流程 + 独立 Web 管理后台示意） |
 | `clients/miniprogram/` | 微信小程序 G1 可上线完整工程（7 页面真实内核、加密四表、出站闸门；直接用微信开发者工具导入此目录） |
-| `docs/spec/` | `schema.sql`、`field-mapping.json`、`ruleset.json`、`openapi.yaml`、冷启动先验、页面/客户端契约与上线前置清单 |
-| `docs/隐私政策.md` | 通用正文 + 小程序/App 平台附录、同意/撤回同意与注销文案（上线前需法务定稿；各平台仅附对应附录） |
-| `docs/开发任务清单.md` | 从可开工骨架到 G1/G2/G3 上线的分阶段开发任务、依赖与验收标准 |
-| `docs/数据库字典.xlsx` | 三域表/字段/枚举/索引/RLS 字典；SQL 变更后运行 `npm run docs:db-dict` 同步 |
 | `packages/core/` | `@tuoda/core`：零 I/O 共享领域内核（状态机、决策引擎、红线机检、投影闸门、基线闸门、HMAC） |
 | `services/api/` | 模块化单体：`api` / `worker` / `migrate` 三个入口，实现 `/v1/*` 与 `/admin/v1/*` |
 | `services/admin/` | 独立内网管理后台静态 SPA（`edge` 托管，G2 启用） |
@@ -66,8 +62,8 @@ npm run dev:worker         # 独立 Worker 进程
 
 - 原型预览：`cd prototypes && python3 -m http.server 8000`，打开 `http://localhost:8000/index.html`
 - API 健康检查：`GET /healthz`、`GET /readyz`、`GET /metrics`
-- 接口契约：`docs/spec/openapi.yaml`
-- 实施顺序与上线前置：`docs/spec/ops-readiness.md`
+- 接口契约：`spec/openapi.yaml`
+- 本地文档（不同步 GitHub）：`docs/开发任务清单.md`、`docs/spec/ops-readiness.md`、`docs/隐私政策.md` 等
 
 ## 开工状态
 

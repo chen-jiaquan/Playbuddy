@@ -87,7 +87,7 @@ function printGuide(env, debug) {
   console.log('\n=== Tuoda 运行/调试入口 ===');
   console.log(`入口地址      : http://127.0.0.1:${port}`);
   console.log(`健康检查      : /healthz  /readyz  /metrics`);
-  console.log(`API 契约      : docs/spec/openapi.yaml`);
+  console.log(`API 契约      : spec/openapi.yaml`);
   console.log(`日志跟踪      : npm run docker:logs -- api`);
   console.log(`状态查看      : npm run docker:status`);
   console.log(`停止服务      : npm run docker:down`);

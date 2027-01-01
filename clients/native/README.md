@@ -1,6 +1,6 @@
 # 原生端工程脚手架与权限声明
 
-四端共用 `docs/spec/ruleset.json` 与 `clients/native/golden-vectors.json`（20 组典型 case + 哈希/HMAC 向量，由 `scripts/generate-native-golden.mjs` 从 `@tuoda/core` 生成）；`npm run check:native` 执行 ArkTS 内核实测与 Kotlin/Swift 符号一致性校验，并纳入 CI（见 `docs/architecture.md` 8.3）。
+四端共用 `spec/ruleset.json` 与 `clients/native/golden-vectors.json`（20 组典型 case + 哈希/HMAC 向量，由 `scripts/generate-native-golden.mjs` 从 `@tuoda/core` 生成）；`npm run check:native` 执行 ArkTS 内核实测与 Kotlin/Swift 符号一致性校验，并纳入 CI（见 `docs/architecture.md` 8.3）。
 
 | 平台 | 工程入口 | 本地库 | 密钥托管 | 端侧 OCR |
 | --- | --- | --- | --- | --- |
