@@ -53,6 +53,16 @@ export async function reserveIdempotency(ctx: AppContext, key: string, scope: st
   return ctx.store.reserveIdempotency(key, scope, ttlSeconds);
 }
 
+/** 公开端点不得被过期的访问令牌阻断，否则客户端无法完成静默登录与刷新 */
+const PUBLIC_V1_PATHS = new Set([
+  '/v1/auth/silent',
+  '/v1/auth/refresh',
+  '/v1/capabilities',
+  '/v1/ruleset',
+  '/v1/baseline',
+  '/v1/community/items'
+]);
+
 export function registerHooks(app: FastifyInstance, ctx: AppContext): void {
   app.addHook('onRequest', async (request, reply) => {
     ctx.metrics.requests++;
@@ -60,6 +70,7 @@ export function registerHooks(app: FastifyInstance, ctx: AppContext): void {
     const auth = request.headers.authorization;
     let uid = '';
     let jti = '';
+    const v1Path = request.url.split('?')[0] || request.url;
     if (auth?.startsWith('Bearer ') && request.url.startsWith('/v1/')) {
       try {
         const claims = await ctx.auth.verifyAccess(auth.slice(7));
@@ -67,7 +78,12 @@ export function registerHooks(app: FastifyInstance, ctx: AppContext): void {
         jti = claims.jti;
         if (jti && await ctx.redis.isRevoked(jti)) return fail(401, 'UNAUTHORIZED', 'token revoked');
       } catch (err) {
-        if (err instanceof AppError) throw err;
+        if (err instanceof AppError) {
+          if (!PUBLIC_V1_PATHS.has(v1Path)) throw err;
+          // 公开端点（含静默登录/刷新）不得被过期或已撤销的令牌阻断，按匿名处理
+          uid = '';
+          jti = '';
+        }
         // 刷新令牌等由路由层自行校验；此处仅拦截有效访问令牌的撤销状态
       }
     }

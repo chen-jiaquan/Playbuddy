@@ -131,6 +131,20 @@ describe('用户端 /v1 与三域边界', () => {
       expect((await app.inject(url)).statusCode, url).toBe(404);
     }
   });
+
+  it('过期访问令牌不得阻断静默登录与公开端点', async () => {
+    const app = makeApp();
+    const staleHeaders = { authorization: 'Bearer invalid.stale.token' };
+    const silent = await app.inject({
+      method: 'POST', url: '/v1/auth/silent', headers: staleHeaders,
+      payload: { platform: 'wechat', credential: 'wechat-dev-code-123456' }
+    });
+    expect(silent.statusCode).toBe(200);
+    expect(silent.json().access_token).toBeTruthy();
+    expect((await app.inject({ url: '/v1/capabilities', headers: staleHeaders })).statusCode).toBe(200);
+    expect((await app.inject({ url: '/v1/ruleset', headers: staleHeaders })).statusCode).toBe(200);
+    expect((await app.inject({ url: '/v1/consent', headers: staleHeaders })).statusCode).toBe(401);
+  });
 });
 
 describe('管理后台 /admin/v1', () => {

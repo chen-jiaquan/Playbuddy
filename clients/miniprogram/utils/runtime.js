@@ -17,6 +17,7 @@ const ALLOWED_PATHS = new Set([
 ]);
 const ALLOWED_PATH_PREFIXES = ['/v1/sync/blobs/', '/v1/sync/devices/'];
 const OUTBOUND_GUARD_EXEMPT = new Set(['/v1/parse/text']);
+const AUTH_EXEMPT_PATHS = new Set(['/v1/auth/silent', '/v1/auth/refresh']);
 
 function hexToBytes(hex) {
   const out = new Uint8Array(hex.length / 2);
@@ -223,7 +224,7 @@ function createTransport(wx, baseUrl, getToken) {
 
   function request({ method = 'GET', path, data, headers = {}, filePath, name = 'file' }) {
     guard(path, data, method.toUpperCase());
-    const token = getToken ? getToken() : '';
+    const token = AUTH_EXEMPT_PATHS.has(path) ? '' : (getToken ? getToken() : '');
     const header = Object.assign({}, headers);
     if (token) header.Authorization = `Bearer ${token}`;
     return new Promise((resolve, reject) => {
@@ -280,8 +281,14 @@ function createIdentityPort(wx, transport, onAuthenticated) {
                 this.setToken(res.data.access_token);
                 if (onAuthenticated) onAuthenticated(res.data.uid);
                 resolve(res.data);
-              } else reject(new Error(`AUTH_FAILED:${res.status}`));
-            }).catch(reject);
+              } else {
+                this.clearToken(); // 清理过期/无效令牌，避免下次启动继续被旧 token 阻断
+                reject(new Error(`AUTH_FAILED:${res.status}`));
+              }
+            }).catch((err) => {
+              this.clearToken();
+              reject(err);
+            });
           },
           fail: reject
         });
