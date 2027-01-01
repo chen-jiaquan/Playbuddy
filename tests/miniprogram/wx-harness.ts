@@ -2,7 +2,7 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
-const MINI_ROOT = resolve(import.meta.dirname, '../../docs/miniprogram');
+const MINI_ROOT = resolve(import.meta.dirname, '../../clients/miniprogram');
 
 export interface OutboundRecord {
   method: string;
@@ -26,7 +26,7 @@ export function createWxHarness(options: FakeWxOptions = {}) {
   const clipboardWrites: string[] = [];
   const toasts: string[] = [];
   const modals: Array<{ title: string; content: string }> = [];
-  const baseUrl = options.baseUrl || 'https://api.paybuddy.example';
+  const baseUrl = options.baseUrl || 'https://api.tuoda.example';
   const defaultResponders: Record<string, (req: OutboundRecord) => { status: number; data?: unknown; header?: Record<string, string> }> = {
     '/v1/auth/silent': () => ({ status: 200, data: { uid: 'dev_uid', access_token: 'test-token', refresh_token: 'r', expires_in: 3600 } }),
     '/v1/capabilities': () => ({ status: 200, data: { community_enabled: false, projection_enabled: false, ruleset_version: '1.0.0' } }),
@@ -36,7 +36,7 @@ export function createWxHarness(options: FakeWxOptions = {}) {
     '/v1/ruleset': () => ({ status: 304 }),
     '/v1/parse/image': () => ({ status: 200, data: { source: 'image_ocr', fields: [], ruleset_version: '1.0.0', ttl_seconds: 60 } }),
     '/v1/parse/text': () => ({ status: 200, data: { source: 'text_paste', fields: [], ruleset_version: '1.0.0', ttl_seconds: 60 } }),
-    '/v1/payment-tickets': () => ({ status: 200, data: { ticket_id: 'ticket-1', qr_payload: 'dev://paybuddy/payment-ticket/ticket-1', expires_at: '2026-12-31T12:00:00Z', mode: 'dev_placeholder' } }),
+    '/v1/payment-tickets': () => ({ status: 200, data: { ticket_id: 'ticket-1', qr_payload: 'dev://tuoda/payment-ticket/ticket-1', expires_at: '2026-12-31T12:00:00Z', mode: 'dev_placeholder' } }),
     '/v1/account': () => ({ status: 204 }),
     '/v1/community/items': () => ({ status: 200, data: { tab: 'rules', items: [] } }),
     '/v1/community/adoptions': () => ({ status: 200, data: { adopted: true } }),

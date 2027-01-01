@@ -32,23 +32,23 @@ export interface AppContext {
 
 export function prometheusMetrics(m: Metrics): string {
   return [
-    '# HELP paybuddy_requests_total Total HTTP requests',
-    '# TYPE paybuddy_requests_total counter',
-    `paybuddy_requests_total ${m.requests}`,
-    '# TYPE paybuddy_parse_requests_total counter',
-    `paybuddy_parse_requests_total ${m.parse_requests}`,
-    '# TYPE paybuddy_projection_accepted_total counter',
-    `paybuddy_projection_accepted_total ${m.projection_accepted}`,
-    '# TYPE paybuddy_projection_rejected_total counter',
-    `paybuddy_projection_rejected_total ${m.projection_rejected}`,
-    '# TYPE paybuddy_errors_5xx_total counter',
-    `paybuddy_errors_5xx_total ${m.errors_5xx}`
+    '# HELP tuoda_requests_total Total HTTP requests',
+    '# TYPE tuoda_requests_total counter',
+    `tuoda_requests_total ${m.requests}`,
+    '# TYPE tuoda_parse_requests_total counter',
+    `tuoda_parse_requests_total ${m.parse_requests}`,
+    '# TYPE tuoda_projection_accepted_total counter',
+    `tuoda_projection_accepted_total ${m.projection_accepted}`,
+    '# TYPE tuoda_projection_rejected_total counter',
+    `tuoda_projection_rejected_total ${m.projection_rejected}`,
+    '# TYPE tuoda_errors_5xx_total counter',
+    `tuoda_errors_5xx_total ${m.errors_5xx}`
   ].join('\n') + '\n';
 }
 
 /** Redis 快速去重 + Store 持久幂等记录双保险 */
 export async function reserveIdempotency(ctx: AppContext, key: string, scope: string, ttlSeconds: number): Promise<boolean> {
-  const fullKey = `paybuddy:idem:${scope}:${key}`;
+  const fullKey = `tuoda:idem:${scope}:${key}`;
   if (!await ctx.redis.reserveIdempotency(fullKey, ttlSeconds)) return false;
   return ctx.store.reserveIdempotency(key, scope, ttlSeconds);
 }

@@ -1,4 +1,4 @@
-import { findForbiddenFields, hmacSha256Hex, validateProjectionPayload, type AggEventCandidate } from '@paybuddy/core';
+import { findForbiddenFields, hmacSha256Hex, validateProjectionPayload, type AggEventCandidate } from '@tuoda/core';
 
 export interface ApiClientOptions {
   baseUrl: string;

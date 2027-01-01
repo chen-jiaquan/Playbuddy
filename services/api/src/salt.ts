@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { DEFAULT_RULESET } from '@paybuddy/core';
+import { DEFAULT_RULESET } from '@tuoda/core';
 import { fail } from './errors.js';
 
 export interface SaltMeta {
@@ -38,7 +38,7 @@ export class DevSaltProvider implements SaltProvider {
   async getSalt(month: string): Promise<string> {
     const m = this.meta.get(month);
     if (!m || m.destroyed_at) return fail(503, 'DEPENDENCY_UNAVAILABLE', 'monthly salt unavailable or destroyed');
-    return createHash('sha256').update(`paybuddy-dev-salt:${this.secret}:${month}`).digest('hex');
+    return createHash('sha256').update(`tuoda-dev-salt:${this.secret}:${month}`).digest('hex');
   }
 
   async ensureSalt(month: string): Promise<SaltMeta> {
@@ -49,7 +49,7 @@ export class DevSaltProvider implements SaltProvider {
       created_at: new Date().toISOString(),
       destroy_after: destroyAfter(month),
       destroyed_at: null,
-      kms_key_ref: `dev://paybuddy/salt/${month}`
+      kms_key_ref: `dev://tuoda/salt/${month}`
     };
     this.meta.set(month, created);
     return created;

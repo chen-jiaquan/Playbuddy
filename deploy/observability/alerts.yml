@@ -1,5 +1,5 @@
 groups:
-  - name: paybuddy-slo
+  - name: tuoda-slo
     rules:
       - alert: ApiP95High
         expr: histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 0.2
@@ -7,27 +7,27 @@ groups:
         labels: { severity: warning }
         annotations: { summary: "API P95 超过 200ms 容量基线（架构 8.1）" }
       - alert: ParseP95High
-        expr: histogram_quantile(0.95, sum(rate(paybuddy_parse_duration_seconds_bucket[5m])) by (le)) > 2
+        expr: histogram_quantile(0.95, sum(rate(tuoda_parse_duration_seconds_bucket[5m])) by (le)) > 2
         for: 10m
         labels: { severity: warning }
         annotations: { summary: "解析 P95 超过 2s" }
       - alert: ProjectionRejectSpike
-        expr: rate(paybuddy_projection_rejected_total[10m]) > 1
+        expr: rate(tuoda_projection_rejected_total[10m]) > 1
         for: 5m
         labels: { severity: warning }
         annotations: { summary: "匿名投影拒绝率异常升高，检查双闸门与月度盐" }
       - alert: OutboxBacklog
-        expr: paybuddy_outbox_pending > 50
+        expr: tuoda_outbox_pending > 50
         for: 15m
         labels: { severity: warning }
         annotations: { summary: "event_outbox 积压，检查 Worker 选主与重试" }
       - alert: SaltExpiringSoon
-        expr: paybuddy_salt_days_to_destroy < 3
+        expr: tuoda_salt_days_to_destroy < 3
         for: 1h
         labels: { severity: info }
         annotations: { summary: "月度盐临近销毁时间，确认审计与轮换" }
       - alert: AdminSlaBreach
-        expr: paybuddy_moderation_sla_breached_total > 0
+        expr: tuoda_moderation_sla_breached_total > 0
         for: 5m
         labels: { severity: warning }
         annotations: { summary: "社区双人复核 24h SLA 超时" }

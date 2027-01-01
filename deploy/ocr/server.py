@@ -16,7 +16,7 @@ MAX_IMAGE_BYTES = 5 * 1024 * 1024
 _LANG = os.getenv("OCR_LANG", "ch")
 _sem = asyncio.Semaphore(int(os.getenv("OCR_CONCURRENCY", "2")))
 
-app = FastAPI(title="PayBuddy Self-Hosted OCR", docs_url=None, redoc_url=None)
+app = FastAPI(title="Tuoda Self-Hosted OCR", docs_url=None, redoc_url=None)
 _engine: PaddleOCR | None = None
 
 

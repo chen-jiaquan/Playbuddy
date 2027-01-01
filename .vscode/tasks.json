@@ -2,7 +2,7 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "PayBuddy: Docker 一键调试",
+      "label": "妥搭: Docker 一键调试",
       "type": "npm",
       "script": "docker:debug",
       "group": { "kind": "build", "isDefault": true },
@@ -10,7 +10,7 @@
       "problemMatcher": []
     },
     {
-      "label": "PayBuddy: Docker 一键启动",
+      "label": "妥搭: Docker 一键启动",
       "type": "npm",
       "script": "docker:up",
       "group": "build",
@@ -18,21 +18,21 @@
       "problemMatcher": []
     },
     {
-      "label": "PayBuddy: Docker 停止服务",
+      "label": "妥搭: Docker 停止服务",
       "type": "npm",
       "script": "docker:down",
       "presentation": { "reveal": "always", "panel": "dedicated" },
       "problemMatcher": []
     },
     {
-      "label": "PayBuddy: Docker 数据库迁移",
+      "label": "妥搭: Docker 数据库迁移",
       "type": "npm",
       "script": "docker:migrate",
       "presentation": { "reveal": "always", "panel": "dedicated" },
       "problemMatcher": []
     },
     {
-      "label": "PayBuddy: Docker 跟踪 API 日志",
+      "label": "妥搭: Docker 跟踪 API 日志",
       "type": "shell",
       "command": "npm run docker:logs -- api",
       "isBackground": true,
@@ -40,7 +40,7 @@
       "problemMatcher": []
     },
     {
-      "label": "PayBuddy: 无 Docker 本地调试 (API)",
+      "label": "妥搭: 无 Docker 本地调试 (API)",
       "type": "npm",
       "script": "dev:api",
       "isBackground": true,
@@ -48,7 +48,7 @@
       "problemMatcher": []
     },
     {
-      "label": "PayBuddy: 无 Docker 本地调试 (Worker)",
+      "label": "妥搭: 无 Docker 本地调试 (Worker)",
       "type": "npm",
       "script": "dev:worker",
       "isBackground": true,
@@ -56,7 +56,7 @@
       "problemMatcher": []
     },
     {
-      "label": "PayBuddy: 全量自测",
+      "label": "妥搭: 全量自测",
       "type": "shell",
       "command": "npm run build && npm run lint && npm test && npm run check:contract && npm run check:native",
       "group": { "kind": "test", "isDefault": true },

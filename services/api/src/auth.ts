@@ -17,18 +17,18 @@ export class AuthService {
 
   async issueTokens(uid: string, platform: Platform): Promise<{ access_token: string; refresh_token: string; expires_in: number }> {
     const access_token = await new SignJWT({ uid, platform, typ: 'access' })
-      .setProtectedHeader({ alg: 'HS256' }).setIssuer('paybuddy-user').setIssuedAt()
+      .setProtectedHeader({ alg: 'HS256' }).setIssuer('tuoda-user').setIssuedAt()
       .setJti(randomUUID())
       .setExpirationTime('15m').sign(this.userKey);
     const refresh_token = await new SignJWT({ uid, platform, typ: 'refresh' })
-      .setProtectedHeader({ alg: 'HS256' }).setIssuer('paybuddy-user').setIssuedAt()
+      .setProtectedHeader({ alg: 'HS256' }).setIssuer('tuoda-user').setIssuedAt()
       .setExpirationTime('30d').sign(this.userKey);
     return { access_token, refresh_token, expires_in: 900 };
   }
 
   async verifyAccess(token: string): Promise<AccessClaims> {
     try {
-      const { payload } = await jwtVerify(token, this.userKey, { issuer: 'paybuddy-user', algorithms: ['HS256'] });
+      const { payload } = await jwtVerify(token, this.userKey, { issuer: 'tuoda-user', algorithms: ['HS256'] });
       if (payload.typ !== 'access' || typeof payload.uid !== 'string' || typeof payload.platform !== 'string') {
         throw new Error('bad claims');
       }
@@ -40,7 +40,7 @@ export class AuthService {
 
   async verifyRefresh(token: string): Promise<AccessClaims> {
     try {
-      const { payload } = await jwtVerify(token, this.userKey, { issuer: 'paybuddy-user', algorithms: ['HS256'] });
+      const { payload } = await jwtVerify(token, this.userKey, { issuer: 'tuoda-user', algorithms: ['HS256'] });
       if (payload.typ !== 'refresh' || typeof payload.uid !== 'string') throw new Error('bad claims');
       return { uid: payload.uid, platform: payload.platform as Platform, typ: 'access', jti: '' };
     } catch {
@@ -50,13 +50,13 @@ export class AuthService {
 
   async issueAdminToken(reviewerRef: string, role: string, scopes: string[]): Promise<string> {
     return new SignJWT({ reviewer_ref: reviewerRef, role, scopes, mfa: true })
-      .setProtectedHeader({ alg: 'HS256' }).setIssuer('paybuddy-admin').setIssuedAt()
+      .setProtectedHeader({ alg: 'HS256' }).setIssuer('tuoda-admin').setIssuedAt()
       .setExpirationTime('15m').sign(this.adminKey);
   }
 
   async verifyAdmin(token: string): Promise<AdminClaims> {
     try {
-      const { payload } = await jwtVerify(token, this.adminKey, { issuer: 'paybuddy-admin', algorithms: ['HS256'] });
+      const { payload } = await jwtVerify(token, this.adminKey, { issuer: 'tuoda-admin', algorithms: ['HS256'] });
       if (payload.mfa !== true || typeof payload.reviewer_ref !== 'string' || !Array.isArray(payload.scopes)) {
         throw new Error('bad admin claims');
       }
@@ -82,7 +82,8 @@ export async function resolveExternalSubject(
     return fail(400, 'VALIDATION_FAILED', 'invalid credential');
   }
   if (platform === 'wechat') {
-    if (env.WECHAT_APPID && env.WECHAT_SECRET) {
+    if (env.WECHAT_APPID && env.WECHAT_SECRET
+      && !env.WECHAT_APPID.startsWith('dev_') && !env.WECHAT_SECRET.startsWith('dev_')) {
       const url = `https://api.weixin.qq.com/sns/jscode2session?appid=${encodeURIComponent(env.WECHAT_APPID)}`
         + `&secret=${encodeURIComponent(env.WECHAT_SECRET)}&js_code=${encodeURIComponent(credential)}&grant_type=authorization_code`;
       const res = await fetch(url);

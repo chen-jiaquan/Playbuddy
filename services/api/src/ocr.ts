@@ -1,4 +1,4 @@
-import { DEFAULT_RULESET, RULES_VERSION, amountToBucket, inferBlocker, type Ruleset } from '@paybuddy/core';
+import { DEFAULT_RULESET, RULES_VERSION, amountToBucket, inferBlocker, type Ruleset } from '@tuoda/core';
 import { fail } from './errors.js';
 import { logInfo } from './logger.js';
 

@@ -7,8 +7,8 @@ set -euo pipefail
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}"
 PGHOST="${PGHOST:-postgres}"
 PGPORT="${PGPORT:-5432}"
-PGUSER="${PGUSER:-paybuddy}"
-PGDATABASE="${PGDATABASE:-paybuddy}"
+PGUSER="${PGUSER:-tuoda}"
+PGDATABASE="${PGDATABASE:-tuoda}"
 
 if [ ! -f "$BACKUP_FILE" ]; then
   echo "BACKUP_FILE_NOT_FOUND: $BACKUP_FILE" >&2

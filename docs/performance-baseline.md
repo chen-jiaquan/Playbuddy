@@ -10,5 +10,5 @@
 | `GET /v1/ruleset`（ETag） | 113.46ms | 113.76ms | 113.81ms | 3508.4 rps |
 | `POST /v1/parse/text` | 102.72ms | 126.17ms | 128.05ms | 3097.9 rps |
 
-- **端侧决策**：`@paybuddy/core` 为纯计算零 I/O，7 页面测试中运行全链路 < 100ms（受小程序 JSCore 真机性能影响，提审前需在真机复测）。
+- **端侧决策**：`@tuoda/core` 为纯计算零 I/O，7 页面测试中运行全链路 < 100ms（受小程序 JSCore 真机性能影响，提审前需在真机复测）。
 - **生产验收**：仍须在分离部署（PostgreSQL 16 + Redis + 自部署 OCR + 2 API 副本）环境按 1W DAU 复测 P95 与 OCR 推理耗时（P2-09 的完整验收依赖 P0-2/P0-3 与真实部署环境）。

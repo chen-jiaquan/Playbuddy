@@ -1,8 +1,8 @@
 {
   "version": "1.0.0",
-  "product": "收款对话 · 决策层",
+  "product": "妥搭 · 决策层",
   "generated_at": "2026-12-31",
-  "description": "声明式规则包单一来源：端侧 @paybuddy/core 与服务端共用，按版本 + ETag 下发；与 field-mapping.json 保持一致。",
+  "description": "声明式规则包单一来源：端侧 @tuoda/core 与服务端共用，按版本 + ETag 下发；与 field-mapping.json 保持一致。",
   "redlines": {
     "no_auto_send": true,
     "forbidden_fields": [

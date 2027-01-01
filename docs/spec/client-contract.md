@@ -14,7 +14,7 @@
 
 ## 平台接入与一致性
 
-- 小程序：`clients/miniprogram/runtime.js` 实现完整 SPI，由 `npm run build:miniprogram` 打包 `@paybuddy/core` 与 `@paybuddy/local-core` 为 `docs/miniprogram/utils/paybuddy-core.js` 并同步 `docs/miniprogram/utils/runtime.js`；`docs/miniprogram/utils/service.js` 承接 7 页面状态、四张 `local_*` 加密表与出站闸门。Community 页 G1 按 `/v1/capabilities` 的 `community_enabled` 开关隐藏。
+- 小程序：`clients/miniprogram/` 为完整工程（微信开发者工具直接导入），`utils/runtime.js` 实现完整 SPI，由 `npm run build:miniprogram` 打包 `@tuoda/core` 与 `@tuoda/local-core` 为 `utils/tuoda-core.js`；`utils/service.js` 承接 7 页面状态、四张 `local_*` 加密表与出站闸门。Community 页 G1 按 `/v1/capabilities` 的 `community_enabled` 开关隐藏。
 - 原生：见 `clients/native/README.md`；Kotlin/Swift/ArkTS 内核须通过 `scripts/generate-native-golden.mjs` 生成的 `clients/native/golden-vectors.json` 20 组向量与 `npm run check:native` 闸门。
 - 出站拦截：`clients/local-core/src/api-client.ts` 在 `postProjection` 前执行白名单与 `findForbiddenFields` 自检，确保 `local_*` 四表字段永不进入 HTTP 请求体。
 - 本地加密：`clients/local-core/src/encrypted-store.ts` 提供 `EncryptedStore`（AES-256-GCM + 可插拔 `StorageAdapter`/`CipherPort`），`purgeAll()` 清除全部本地记录与规则缓存。

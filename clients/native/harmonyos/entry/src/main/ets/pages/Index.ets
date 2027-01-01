@@ -1,6 +1,6 @@
 // ArkUI 7 页面（P4-03），与 docs/spec/client-contract.md 对齐；社区页 G1 按开关隐藏。
-import { PayBuddyCore } from '../core/PayBuddyCore';
-import { HarmonyClipboardPort } from '../spi/PayBuddyPorts';
+import { TuodaCore } from '../core/TuodaCore';
+import { HarmonyClipboardPort } from '../spi/TuodaPorts';
 
 @Entry
 @Component
@@ -16,13 +16,13 @@ struct Index {
 
   build() {
     Column() {
-      Text(`PayBuddy · ${this.tab}`).fontSize(22).margin(16)
+      Text(`妥搭 · ${this.tab}`).fontSize(22).margin(16)
       if (this.tab === 'Home') {
         Text('零录入：仅手动粘贴文字或选择照片，不读取聊天记录。')
       } else if (this.tab === 'Summary') {
         Text('6 字段核对；低于 0.85 把握请确认；编辑即置 conf=0。')
       } else if (this.tab === 'Decision') {
-        Text('建议：' + PayBuddyCore.decide('走流程', '8-30', 'mid').recommend_timing + ' · 待校准的群体先验')
+        Text('建议：' + TuodaCore.decide('走流程', '8-30', 'mid').recommend_timing + ' · 待校准的群体先验')
       } else if (this.tab === 'Deliver') {
         Button('复制文案（唯一出口，绝不代发）')
           .onClick(() => this.clipboard.writeText('林老师好，方便确认一下流程进度吗？'))

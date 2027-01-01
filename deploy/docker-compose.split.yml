@@ -1,4 +1,4 @@
-name: paybuddy
+name: tuoda
 
 # 分离部署覆盖（Stage 1/2）：应用机只运行 edge + api + worker
 # 在 .env 中将 DATABASE_HOST / REDIS_HOST 改为独立数据机或云托管地址；

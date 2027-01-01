@@ -1,5 +1,5 @@
 {
-  "name": "@paybuddy/local-core",
+  "name": "@tuoda/local-core",
   "version": "1.0.0",
   "private": true,
   "type": "module",
@@ -10,7 +10,7 @@
     "build": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@paybuddy/core": "1.0.0",
+    "@tuoda/core": "1.0.0",
     "@noble/ciphers": "^2.5.0",
     "@noble/curves": "^2.5.2",
     "@noble/hashes": "^2.0.0"

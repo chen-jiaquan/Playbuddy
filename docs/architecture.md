@@ -1,12 +1,13 @@
-# PayBuddy「收款对话」系统架构设计
+# 妥搭系统架构设计
 
 | 项目 | 内容 |
 | --- | --- |
 | 文档版本 | v1.0 |
 | 日期 | 2026-12-31 |
-| 依据原型 | `docs/index.html`（交互原型）、`docs/miniprogram/`（微信小程序原型）、`docs/spec/schema.sql`、`docs/spec/field-mapping.json` |
+| 依据原型 | `prototypes/index.html`（Web 交互原型）、`docs/spec/schema.sql`、`docs/spec/field-mapping.json` |
 | 目标平台 | 微信小程序、Android、iOS、HarmonyOS NEXT |
 | 部署形态 | 前后端分离 + Docker Compose 容器化部署 |
+| 文档边界 | `docs/` 仅存项目相关文档（架构、规范、契约、政策、任务清单、数据库字典、性能报告），**不存可运行代码**；客户端代码在 `clients/`，交互原型在 `prototypes/` |
 
 ---
 
@@ -77,7 +78,7 @@ flowchart LR
   AN["Android<br/>Kotlin + Compose"]
   IO["iOS<br/>Swift + SwiftUI"]
   HM["HarmonyOS NEXT<br/>ArkTS + ArkUI"]
-  SYS["PayBuddy 服务端<br/>Docker 集群"]
+  SYS["妥搭服务端<br/>Docker 集群"]
   WX["微信支付<br/>收款单/收款码"]
   MOD["内容复核后台<br/>人工审核队列"]
 
@@ -95,7 +96,7 @@ flowchart TB
   subgraph CLIENT["客户端（本地优先，4 端）"]
     UI["表现层：7 页面 + 浮窗/元服务卡片"]
     UC["用例编排层"]
-    CORE["共享领域内核 @paybuddy/core<br/>状态机 / 决策引擎 / 红线机检 / 投影器"]
+    CORE["共享领域内核 @tuoda/core<br/>状态机 / 决策引擎 / 红线机检 / 投影器"]
     SPI["平台能力 SPI<br/>Capture / Clipboard / Identity / SecureStore / Ticket / Crypto"]
     DB["本地加密库 local_*<br/>绝不上传"]
     UI --> UC --> CORE --> SPI --> DB
@@ -157,7 +158,7 @@ flowchart TB
     U1["CaptureUseCase · ConfirmSummaryUseCase · DecideUseCase"]
     U2["DeliverUseCase · TrackStatusUseCase · ContributeUseCase"]
   end
-  subgraph D["③ 共享领域内核 @paybuddy/core（纯逻辑，无平台 API）"]
+  subgraph D["③ 共享领域内核 @tuoda/core（纯逻辑，无平台 API）"]
     D1["CaseAggregate / DecisionLog / StateMachine"]
     D2["DecisionEngine · ToneRenderer · RedlineChecker"]
     D3["ProjectionGate · BaselineGate · RulesetLoader"]
@@ -176,7 +177,7 @@ flowchart TB
 
 ### 3.2 共享领域内核与声明式规则包
 
-`@paybuddy/core` 为 **零 I/O 纯函数库**，对外暴露：
+`@tuoda/core` 为 **零 I/O 纯函数库**，对外暴露：
 
 | 模块 | 输入 → 输出 | 关键不变量 |
 | --- | --- | --- |
@@ -215,7 +216,7 @@ flowchart TB
 | 能力 | 微信小程序 | Android | iOS | HarmonyOS NEXT |
 | --- | --- | --- | --- | --- |
 | UI 技术栈 | 原生 WXML/WXSS（沿用现有原型） | Kotlin + Jetpack Compose | Swift + SwiftUI | ArkTS + ArkUI |
-| 内核复用 | `@paybuddy/core` TS 直接打包 | Kotlin 内核 + golden vector 对齐（可选 Hermes 嵌入） | Swift 内核 + golden vector 对齐（可选 JSC） | ArkTS 兼容子集直接复用 `@paybuddy/core` |
+| 内核复用 | `@tuoda/core` TS 直接打包 | Kotlin 内核 + golden vector 对齐（可选 Hermes 嵌入） | Swift 内核 + golden vector 对齐（可选 JSC） | ArkTS 兼容子集直接复用 `@tuoda/core` |
 | 截图录入 | `wx.chooseMedia` `sourceType:['album']`（**小程序读不到剪贴板图片**） | Photo Picker；Android 13+ 用户授权后可读取剪贴板图片 | PHPicker / `UIPasteboard`（系统粘贴确认提示） | 图库 picker / `pasteboard` |
 | 文字录入 | `wx.getClipboardData` | `ClipboardManager` | `UIPasteboard.general.string` | `pasteboard.getPasteboard()` |
 | OCR | 服务端一次性解析（默认自部署，见 4.9；端侧 WASM 为可选优化） | ML Kit Text Recognition（端侧优先） | Vision `VNRecognizeTextRequest`（端侧优先） | Vision Kit OCR（端侧优先） |
@@ -286,14 +287,16 @@ sequenceDiagram
 当前仓库各端目录结构（基线，与 `docs/开发任务清单.md` 的状态一致）：
 
 ```text
-# 微信小程序：G1 真实内核接入（P1-01～P1-10 已实现）
-docs/miniprogram/
+# 微信小程序：完整工程，微信开发者工具直接导入 clients/miniprogram/
+# G1 真实内核接入（P1-01～P1-10 已实现）
+clients/miniprogram/
 ├── app.js / app.json / app.wxss      # 注册 7 页面、全局样式、bootstrap()
 ├── project.config.json / sitemap.json
 ├── utils/
 │   ├── config.js                     # API_BASE_URL 与隐私政策/投诉入口配置
-│   ├── paybuddy-core.js              # 生成：@paybuddy/core + EncryptedStore + AES-GCM CJS 包
-│   ├── runtime.js                    # 生成：clients/miniprogram/runtime.js 副本
+│   ├── tuoda-core.js                 # 生成：@tuoda/core + EncryptedStore + AES-GCM CJS 包
+│   ├── runtime.js                    # SPI 源码：Capture / Clipboard / Identity /
+│   │                                 # SecureStore(AES-256-GCM) / PaymentTicket / Notify / Transport
 │   └── service.js                    # 业务服务：四张 local_* 加密表、内核调用、出站闸门
 └── pages/
     ├── home/         # home.js / .json / .wxml / .wxss（隐私同意、三入口、档案）
@@ -304,14 +307,18 @@ docs/miniprogram/
     ├── community/    # G2/G3 匿名规则、措辞经验、匿名基准与履约荣誉、举报
     └── account/      # opt-in、E2EE 同步设置、purgeAll()、注销与隐私文案
 
-clients/miniprogram/
-└── runtime.js                        # SPI 实现：Capture / Clipboard / Identity /
-                                      # SecureStore(AES-256-GCM) / PaymentTicket / Notify / Transport
+prototypes/
+└── index.html                        # Web 交互原型（8 步用户流程 + 独立 Web 管理后台示意）
+
+docs/                                 # 仅存项目文档，严禁放置可运行代码
+├── architecture.md / 隐私政策.md / 开发任务清单.md / 数据库字典.xlsx
+├── performance-baseline.md / performance-baseline.json
+└── spec/                             # schema.sql、openapi.yaml、ruleset.json 等契约与规范
 
 scripts/
-├── build-miniprogram.mjs             # 打包内核 CJS 包并同步 runtime.js
+├── build-miniprogram.mjs             # 打包内核 CJS 包至 clients/miniprogram/utils/tuoda-core.js
 ├── miniprogram-entry.mjs             # 打包入口（含 E2EE X25519 + AES-GCM）
-├── generate-native-golden.mjs        # 从 @paybuddy/core 生成四端共享 golden vector
+├── generate-native-golden.mjs        # 从 @tuoda/core 生成四端共享 golden vector
 ├── check-contract.mjs                # OpenAPI / 红线 / 小程序边界静态闸门
 └── check-native.mjs                  # ArkTS 20 组向量实测 + Kotlin/Swift 对齐校验
 tests/miniprogram/
@@ -332,33 +339,33 @@ clients/native/
 │   └── app/
 │       ├── build.gradle.kts / proguard-rules.pro
 │       └── src/main/AndroidManifest.xml
-│       └── src/main/java/com/paybuddy/
+│       └── src/main/java/com/tuoda/
 │           ├── MainActivity.kt
-│           ├── core/PayBuddyCore.kt
-│           ├── spi/PayBuddyPorts.kt
-│           └── ui/PayBuddyApp.kt
-│       └── src/test/java/com/paybuddy/core/GoldenVectorTest.kt
+│           ├── core/TuodaCore.kt
+│           ├── spi/TuodaPorts.kt
+│           └── ui/TuodaApp.kt
+│       └── src/test/java/com/tuoda/core/GoldenVectorTest.kt
 ├── ios/
 │   ├── Info.plist
-│   └── PayBuddy.xcodeproj/project.yml # XcodeGen 工程定义
-│   └── PayBuddy/
-│       ├── PayBuddy.entitlements / PrivacyInfo.xcprivacy
-│       ├── Core/PayBuddyCore.swift
-│       ├── SPI/PayBuddyPorts.swift
-│       └── UI/PayBuddyApp.swift
-│   └── PayBuddyTests/GoldenVectorTests.swift
+│   └── Tuoda.xcodeproj/project.yml # XcodeGen 工程定义
+│   └── Tuoda/
+│       ├── Tuoda.entitlements / PrivacyInfo.xcprivacy
+│       ├── Core/TuodaCore.swift
+│       ├── SPI/TuodaPorts.swift
+│       └── UI/TuodaApp.swift
+│   └── TuodaTests/GoldenVectorTests.swift
 ├── harmonyos/
 │   ├── build-profile.json5 / hvigorfile.ts / oh-package.json5 / module.json5 / README.md
 │   └── entry/src/main/ets/
-│       ├── core/Crypto.ets / PayBuddyCore.ets
-│       ├── spi/PayBuddyPorts.ets
+│       ├── core/Crypto.ets / TuodaCore.ets
+│       ├── spi/TuodaPorts.ets
 │       └── pages/Index.ets
 └── compliance/
     ├── android-data-safety.md        # Google Play 数据安全表单映射
     ├── ios-app-privacy.md            # App Store 隐私标签映射
     └── harmonyos-privacy.md          # 华为应用市场隐私声明映射
 
-# 四端共享本地能力层（@paybuddy/local-core）
+# 四端共享本地能力层（@tuoda/local-core）
 clients/local-core/
 ├── package.json / tsconfig.json
 ├── src/
@@ -370,11 +377,11 @@ clients/local-core/
 └── dist/                             # 构建产物（忽略入库）
 
 # 相关共享资产
-packages/core/                        # @paybuddy/core 零 I/O 领域内核
+packages/core/                        # @tuoda/core 零 I/O 领域内核
 docs/spec/ruleset.json                # 声明式规则包单一来源
 ```
 
-**同步约定**：后续任何端的目录新增、改名、迁移或拆分，必须在同一提交内同步更新本节目录树，并核对 `docs/spec/client-contract.md`、`docs/隐私政策.md` 平台附录与 `docs/开发任务清单.md` 中对应路径；`npm run check:contract` 与 CI 以此节及实际源码一致性作为审查依据。小程序内核或 SPI 改动后须执行 `npm run build:miniprogram` 刷新 `docs/miniprogram/utils/paybuddy-core.js` 与 `runtime.js`，再运行 `npm run test:miniprogram`。规则包版本或决策逻辑变更后须执行 `npm run native:golden` 重新生成 `clients/native/golden-vectors.json`，并执行 `npm run check:native` 校验三端内核对齐。
+**目录与文档边界约定**：`docs/` 只存储项目相关文档（架构、规范、契约、政策、任务清单、数据库字典与性能报告），**不存任何可运行代码**；可运行代码统一放在 `clients/`、`packages/`、`services/`、`scripts/`、`deploy/`，交互原型放在 `prototypes/`。后续任何端的目录新增、改名、迁移或拆分，必须在同一提交内同步更新本节目录树，并核对 `docs/spec/client-contract.md`、`docs/隐私政策.md` 平台附录与 `docs/开发任务清单.md` 中对应路径；`npm run check:contract` 与 CI 以此节及实际源码一致性作为审查依据。小程序内核或 SPI 改动后须执行 `npm run build:miniprogram` 刷新 `clients/miniprogram/utils/tuoda-core.js`（`utils/runtime.js` 为 SPI 源码，直接修改即可，无需复制），再运行 `npm run test:miniprogram`。规则包版本或决策逻辑变更后须执行 `npm run native:golden` 重新生成 `clients/native/golden-vectors.json`，并执行 `npm run check:native` 校验三端内核对齐。
 
 **数据库字典同步约定**：`docs/数据库字典.xlsx` 由 `scripts/generate-db-dictionary.mjs`（`npm run docs:db-dict`）从 `docs/spec/schema.sql`、`deploy/db/001_server_schema.sql`、`deploy/db/002_roles_rls.sql` 自动生成。后续任何表、字段、索引、约束或角色权限调整，须在同一提交内修改 SQL 源文件、执行 `npm run docs:db-dict` 更新 Excel，并在「变更记录」页登记变更。
 
@@ -450,7 +457,7 @@ flowchart LR
 
 ### 4.5 社区红线机检与人工复核
 
-- 机检执行 `field-mapping.json` 的 R1–R6（`客户称呼/公司名`、`精确金额`、`精确日期`、`聊天/发票截图或原文`、`可反推具体项目`、`负向公示`），与端侧 `@paybuddy/core` 共用同一规则包版本；不通过直接拒收并给出改写建议。
+- 机检执行 `field-mapping.json` 的 R1–R6（`客户称呼/公司名`、`精确金额`、`精确日期`、`聊天/发票截图或原文`、`可反推具体项目`、`负向公示`），与端侧 `@tuoda/core` 共用同一规则包版本；不通过直接拒收并给出改写建议。
 - 机检通过仅进入 `review_status='pending'` 队列，**人工复核通过（`approved`）后才进入社区**；复核责任人与 SLA 需在上线前定死（建议 24h 内，双人复核）。
 - 社区永不展示欠款人名单、聊天/发票截图、可反推的风险客户预警；投稿不含图片上传接口。
 - 采用计数只加 1，不记录是谁采用、不展示贡献者。
@@ -479,14 +486,15 @@ flowchart LR
 
 ### 4.7 身份、鉴权与密钥管理
 
-- 静默身份：`openid` / 匿名 UUID / AAID 仅在 `Identity` 模块内映射到内部 `uid`，映射表 `identity_map` 与 `agg_event` 物理隔离、无外键。
+- 静默身份：`openid` / 匿名 UUID / AAID 仅在 `Identity` 模块内映射到内部 `uid`，映射表 `identity_map` 与 `agg_event` 物理隔离、无外键；唯一键为 `(platform, app_id, external_subject)`，`app_id` 区分小程序 AppID 作用域，个人主体→企业主体或账号迁移时不会把旧 `openid` 误认成新 UID（`pb_resolve_uid` 三参函数，见 `deploy/db/003_subject_migration_readiness.sql`）。
+- 同意版本与法律主体：`user_consent` 记录 `policy_version` 与 `subject_type`（`personal`/`enterprise`），由 `SUBJECT_TYPE`、`CONSENT_POLICY_VERSION` 配置驱动；主体变更时新版本下旧同意视为失效，须引导用户重新确认，尤其 `opted_in=1` 不得沿用个人主体下的授权继续投影。
 - JWT：短期 access token（15 min）+ 刷新 token（30 d，存 Redis 可撤销），只含 `uid` 与 `platform`，不含 `openid`；注销即全量撤销。
 - 月度盐：由 KMS/Vault 按 `YYYY-MM` 生成 32 字节随机盐，仅 `Projection` 与 `Worker` 在内存中按需拉取；`contribution_month + 30 天` 后自动销毁并写审计日志。
 - 传输与存储：全链路 TLS 1.3（HSTS）；PostgreSQL 磁盘加密；Redis 仅缓存非敏感派生数据；所有密钥经 Docker secrets / 环境变量注入，不进镜像。
 
 ### 4.8 Web 管理后台（独立内部 SPA）
 
-**定位与形态**：管理后台面向内部运营与合规复核，不进入微信小程序 / Android / iOS / 鸿蒙客户端，也不复用用户静默身份体系。实现为独立静态 SPA（与用户端共用纸感视觉变量和 R1–R6 机检规则包版本），由 `edge` 在独立内网域 `https://admin.paybuddy.internal` 提供静态资源，仅将 `/admin/v1/*` 反代到 `api`；管理接口走独立鉴权中间件，与 `/v1/*` 用户接口隔离。新增 `admin_audit` 运维表，记录全部后台写操作（与 `moderation_audit` 并列，不含个案原文）。
+**定位与形态**：管理后台面向内部运营与合规复核，不进入微信小程序 / Android / iOS / 鸿蒙客户端，也不复用用户静默身份体系。实现为独立静态 SPA（与用户端共用纸感视觉变量和 R1–R6 机检规则包版本），由 `edge` 在独立内网域 `https://admin.tuoda.internal` 提供静态资源，仅将 `/admin/v1/*` 反代到 `api`；管理接口走独立鉴权中间件，与 `/v1/*` 用户接口隔离。新增 `admin_audit` 运维表，记录全部后台写操作（与 `moderation_audit` 并列，不含个案原文）。
 
 **选择独立网页版而非塞进用户端的原因**：复核队列、批次闸门、开关灰度与审计报表均为表格批处理 + 审计留痕型操作，桌面 Web 效率显著高于手机；放进小程序会增加审核与隐私口径风险，且在四端重复建设；同时符合 2.3「客户端只依赖 HTTPS REST JSON、后端无 UI 模板与会话 Cookie」的分离边界。
 
@@ -502,7 +510,7 @@ flowchart LR
 | 系统运维 | `/system` | 容器健康（`/healthz` `/readyz` `/metrics`）、OCR Provider 状态与切换、Worker 批任务与 Redis 锁、`event_outbox` 积压重试、盐到期销毁告警、备份与日志脱敏检查 | 运行态指标、`event_outbox`、`monthly_salt_meta` | 只读运行指标；禁查看请求体、OCR 原文、用户 `uid` 与个案明细；运维动作写 `admin_audit` |
 | 审计与盐轮换 | `/audit` | 月度盐到期销毁核对、`moderation_audit` / `admin_audit` 查询、合规报表 | `monthly_salt_meta`、`moderation_audit`、`admin_audit` | 仅 KMS 引用，禁返回盐值；禁联表 `identity_map × agg_event` |
 
-原型对应关系：`docs/index.html` 第 8 屏「管理后台 · 独立 Web」以桌面窗口形态并列于手机框之外，包含上述七个页签与交互式双人复核、闸门拒绝、开关回滚、举报下架、员工启停与运维重试示意。
+原型对应关系：`prototypes/index.html` 第 8 屏「管理后台 · 独立 Web」以桌面窗口形态并列于手机框之外，包含上述七个页签与交互式双人复核、闸门拒绝、开关回滚、举报下架、员工启停与运维重试示意。
 
 #### 4.8.2 数据边界与权限加固
 
@@ -567,7 +575,7 @@ flowchart LR
 
 #### 4.8.5 部署与分期
 
-`edge` 增加 `/admin` 静态目录与 `/admin/v1/*` 反代，`admin` 不需要独立容器；生产将 `admin.paybuddy.internal` 绑定内网 DNS / VPN，Nginx 对 `/admin/v1/*` 加 IP 白名单与独立限流，日志脱敏规则沿用 6.5。分期：G1 仅保留原型示意、不部署后台；G2 上线复核队列、开关与规则包、运营看板、员工与权限、系统运维基础监控与审计；G3 补基线批次发布与盐轮换告警、举报处置闭环，详见 9.1。
+`edge` 增加 `/admin` 静态目录与 `/admin/v1/*` 反代，`admin` 不需要独立容器；生产将 `admin.tuoda.internal` 绑定内网 DNS / VPN，Nginx 对 `/admin/v1/*` 加 IP 白名单与独立限流，日志脱敏规则沿用 6.5。分期：G1 仅保留原型示意、不部署后台；G2 上线复核队列、开关与规则包、运营看板、员工与权限、系统运维基础监控与审计；G3 补基线批次发布与盐轮换告警、举报处置闭环，详见 9.1。
 
 ### 4.9 服务端 OCR：`OcrProvider` SPI 与自部署优先
 
@@ -747,7 +755,7 @@ docker compose ps               # 确认全部 healthy
 
 ```
 提交 → 静态检查 / lint / 单元测试
-     → @paybuddy/core 跨端 golden vector 契约测试（小程序 / ArkTS / Kotlin / Swift）
+     → @tuoda/core 跨端 golden vector 契约测试（小程序 / ArkTS / Kotlin / Swift）
      → 隐私回归测试（禁止 local_* 字段出现在任意出站请求 / 日志 / 数据库）
      → 红线机检 R1–R6 正反例测试 + 基线闸门测试
      → 构建多架构镜像 linux/amd64,arm64 → 漏洞扫描
@@ -933,7 +941,7 @@ docker compose --env-file .env -f docker-compose.yml -f docker-compose.split.yml
 | OCR / 解析 | 端侧优先 ML Kit / Vision / Vision Kit；服务端默认自部署 PaddleOCR，经 `OcrProvider` SPI 接入（见 4.9） | 图片不出自有基础设施、零按次费；切换 provider 只改配置不改业务代码 | 端侧识别率低或高并发解析成为瓶颈时独立 `parse-worker` |
 | 应用层（在线） | **Node.js 22 LTS + TypeScript + Fastify（或 NestJS）+ TypeBox/Zod + OpenAPI 3.1 SDK**（模块化单体 `api`，见 4.1） | Fastify schema 校验兼作投影白名单防线；OpenAPI 生成四端 SDK，避免手写接口漂移；无状态可横扩 | 单副本 CPU 持续 > 60% 先扩副本；仍不足再按限界上下文拆 `parse-service` / `community-service` |
 | 应用层（离线） | 同一镜像 `worker` + Redis 分布式锁选主 + Redis Streams/BullMQ 任务队列 | 解析与批计算不阻塞在线事件循环；失败可重试且幂等 | 投影量达百万/日或需多消费者时引入 NATS |
-| 管理后台 | 独立内部静态 SPA（React 18 + TypeScript + Vite + Ant Design），由 `edge` 在 `admin.paybuddy.internal` 提供，不新增容器（见 4.8.5） | 表格批处理与双人复核在桌面端效率高；与 C 端身份与接口完全隔离 | 无（保持内网部署 + OIDC/MFA） |
+| 管理后台 | 独立内部静态 SPA（React 18 + TypeScript + Vite + Ant Design），由 `edge` 在 `admin.tuoda.internal` 提供，不新增容器（见 4.8.5） | 表格批处理与双人复核在桌面端效率高；与 C 端身份与接口完全隔离 | 无（保持内网部署 + OIDC/MFA） |
 | 数据库 | PostgreSQL 16：RLS + 最小权限角色（`app_api`/`app_worker`/`pb_admin_ro`）、按月分区、只读副本、**PgBouncer** 连接池 | 三域边界下沉到数据库层；按月分区对齐月度盐销毁与归档 | 千万→亿级或需多维实时分析时评估 ClickHouse，当前无需 |
 | 批计算 | Worker 内 TS 计算（KM 7/14/30、分位、n 闸门、互补抑制）；数据量大后用物化视图或嵌入式 DuckDB | 快照不可变、固定批次、按版本回滚；无需 Hadoop/Spark | 单次批算超过分钟级时切 DuckDB/OLAP |
 | 缓存 / 协同 | Redis 7：限流、JWT 撤销、幂等键、规则包与基线缓存、分布式锁、任务队列 | 单机与多机共用同一套协同机制，是第 7 章平滑拆机的关键依赖 | 多机高可用用 Sentinel / 云托管 Redis |

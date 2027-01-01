@@ -5,17 +5,17 @@ plugins {
 }
 
 android {
-    namespace = "com.paybuddy.app"
+    namespace = "com.tuoda.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.paybuddy.app"
+        applicationId = "com.tuoda.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "API_BASE_URL", "\"https://api.paybuddy.example\"")
+        buildConfigField("String", "API_BASE_URL", "\"https://api.tuoda.example\"")
     }
 
     buildTypes {

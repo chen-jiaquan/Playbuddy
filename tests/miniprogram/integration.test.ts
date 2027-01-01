@@ -64,7 +64,7 @@ describe('P1-09 小程序 ↔ 服务端端云联调（同源内存驱动）', ()
       args.success({ statusCode: res.statusCode, data, header: res.headers });
     };
     h.wx.uploadFile = async (args: any) => {
-      const boundary = 'paybuddy-test-boundary';
+      const boundary = 'tuoda-test-boundary';
       const bytes = Buffer.from('fake-png-bytes-for-contract-check');
       const res = await app.inject({
         method: 'POST',
@@ -78,14 +78,14 @@ describe('P1-09 小程序 ↔ 服务端端云联调（同源内存驱动）', ()
     };
 
     await h.bootApp();
-    const pb = h.app.paybuddy;
+    const pb = h.app.tuoda;
     expect(pb.isIdentityReady()).toBe(true);
-    expect(h.wx.getStorageSync('paybuddy.session.token')).toBeTruthy();
+    expect(h.wx.getStorageSync('tuoda.session.token')).toBeTruthy();
 
     // 规则包 ETag 与版本回滚
     const rulesetResult = await pb.syncRuleset();
     expect(rulesetResult.version).toBe('1.0.0');
-    expect(h.wx.getStorageSync('paybuddy.ruleset.etag')).toBe('"1.0.0"');
+    expect(h.wx.getStorageSync('tuoda.ruleset.etag')).toBe('"1.0.0"');
 
     // 文字解析（TTL ≤ 60s）
     const parsed = await pb.parseText('林老师好，品牌视觉方案终稿 9月12日到期，金额 8600');

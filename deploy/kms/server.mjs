@@ -77,7 +77,7 @@ const server = createServer(async (req, res) => {
       created_at: new Date().toISOString(),
       destroy_after: destroyAfter(month),
       destroyed_at: null,
-      kms_key_ref: `dev-kms://paybuddy/monthly-salt/${month}`
+      kms_key_ref: `dev-kms://tuoda/monthly-salt/${month}`
     };
     salts.set(month, { salt: randomBytes(32).toString('hex'), meta });
     auditLog('salt.create', month, meta.created_at);

@@ -1,6 +1,6 @@
 # App Store 隐私标签映射（iOS）
 
-依据 `docs/隐私政策.md` 附录 B、`clients/native/ios/Info.plist` 与 `clients/native/ios/PayBuddy/PrivacyInfo.xcprivacy` 填写。
+依据 `docs/隐私政策.md` 附录 B、`clients/native/ios/Info.plist` 与 `clients/native/ios/Tuoda/PrivacyInfo.xcprivacy` 填写。
 
 | App Privacy 项 | 填写值 | 说明 |
 | --- | --- | --- |

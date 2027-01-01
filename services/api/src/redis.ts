@@ -83,23 +83,23 @@ export class MemoryRedisRuntime implements RedisRuntime {
   }
   async revokeToken(jti: string, ttlSeconds: number): Promise<void> {
     this.alive();
-    this.kv.set(`paybuddy:revoked:${jti}`, ttlEntry('1', ttlSeconds));
+    this.kv.set(`tuoda:revoked:${jti}`, ttlEntry('1', ttlSeconds));
   }
   async isRevoked(jti: string): Promise<boolean> {
     this.alive();
-    return this.get(`paybuddy:revoked:${jti}`) !== null;
+    return this.get(`tuoda:revoked:${jti}`) !== null;
   }
   async getCache<T>(key: string): Promise<T | null> {
     this.alive();
-    return this.get<T>(`paybuddy:cache:${key}`);
+    return this.get<T>(`tuoda:cache:${key}`);
   }
   async setCache(key: string, value: unknown, ttlSeconds: number): Promise<void> {
     this.alive();
-    this.kv.set(`paybuddy:cache:${key}`, ttlEntry(value, ttlSeconds));
+    this.kv.set(`tuoda:cache:${key}`, ttlEntry(value, ttlSeconds));
   }
   async deleteCache(key: string): Promise<void> {
     this.alive();
-    this.kv.delete(`paybuddy:cache:${key}`);
+    this.kv.delete(`tuoda:cache:${key}`);
   }
   async quit(): Promise<void> { this.kv.clear(); this.counts.clear(); }
 }
@@ -150,23 +150,23 @@ export class IoredisRuntime implements RedisRuntime {
   }
 
   async revokeToken(jti: string, ttlSeconds: number): Promise<void> {
-    await this.client.set(`paybuddy:revoked:${jti}`, '1', 'PX', ttlSeconds * 1000);
+    await this.client.set(`tuoda:revoked:${jti}`, '1', 'PX', ttlSeconds * 1000);
   }
 
   async isRevoked(jti: string): Promise<boolean> {
-    return (await this.client.exists(`paybuddy:revoked:${jti}`)) === 1;
+    return (await this.client.exists(`tuoda:revoked:${jti}`)) === 1;
   }
 
   async getCache<T>(key: string): Promise<T | null> {
-    const raw = await this.client.get(`paybuddy:cache:${key}`);
+    const raw = await this.client.get(`tuoda:cache:${key}`);
     if (raw === null) return null;
     try { return JSON.parse(raw) as T; } catch { return null; }
   }
 
   async setCache(key: string, value: unknown, ttlSeconds: number): Promise<void> {
-    await this.client.set(`paybuddy:cache:${key}`, JSON.stringify(value), 'PX', ttlSeconds * 1000);
+    await this.client.set(`tuoda:cache:${key}`, JSON.stringify(value), 'PX', ttlSeconds * 1000);
   }
 
-  async deleteCache(key: string): Promise<void> { await this.client.del(`paybuddy:cache:${key}`); }
+  async deleteCache(key: string): Promise<void> { await this.client.del(`tuoda:cache:${key}`); }
   async quit(): Promise<void> { await this.client.quit().catch(() => undefined); }
 }

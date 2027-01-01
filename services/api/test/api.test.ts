@@ -47,7 +47,7 @@ describe('用户端 /v1 与三域边界', () => {
     const app = makeApp();
     expect((await app.inject('/healthz')).statusCode).toBe(200);
     expect((await app.inject('/readyz')).json()).toMatchObject({ status: 'ready' });
-    expect((await app.inject('/metrics')).body).toContain('paybuddy_requests_total');
+    expect((await app.inject('/metrics')).body).toContain('tuoda_requests_total');
     const cap = (await app.inject('/v1/capabilities')).json();
     expect(cap).toMatchObject({ community_enabled: false, projection_enabled: false, admin_enabled: false });
     expect(cap.forbidden_capabilities).toContain('auto_send');
@@ -95,7 +95,7 @@ describe('用户端 /v1 与三域边界', () => {
     expect(ok.statusCode).toBe(204);
     const replay = await app.inject({ method: 'POST', url: '/v1/projections', headers, payload: validProjection });
     expect(replay.statusCode).toBe(204);
-    expect((await app.inject('/metrics')).body).toContain('paybuddy_projection_accepted_total 1');
+    expect((await app.inject('/metrics')).body).toContain('tuoda_projection_accepted_total 1');
   });
 
   it('社区红线机检、双人复核与收款单不代发', async () => {

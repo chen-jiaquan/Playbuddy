@@ -1,4 +1,4 @@
-name: paybuddy
+name: tuoda
 
 # 一键调试覆盖层：在基础编排之上启用 G2/G3 开关、Node Inspector、宿主调试端口与开发态 KMS。
 # 用法：npm run docker:debug  （等价于 deploy/.env 存在时 docker compose -f docker-compose.yml -f docker-compose.debug.yml up -d --build）
@@ -18,8 +18,9 @@ services:
       ADMIN_DEV_ROLE: admin
       KMS_URL: "http://kms:9200"
       KMS_TOKEN: "${KMS_TOKEN:-dev-only-kms-token}"
-      WECHAT_APPID: "${WECHAT_APPID:-dev_wechat_appid}"
-      WECHAT_SECRET: "${WECHAT_SECRET:-dev_wechat_secret_placeholder}"
+      # 留空时 /v1/auth/silent 走开发态 wx-dev 哈希登录，无需真实小程序凭据
+      WECHAT_APPID: "${WECHAT_APPID:-}"
+      WECHAT_SECRET: "${WECHAT_SECRET:-}"
       WECHAT_PAY_MCH_ID: "${WECHAT_PAY_MCH_ID:-}"
       WECHAT_PAY_CERT_SERIAL: "${WECHAT_PAY_CERT_SERIAL:-}"
     command: ["node", "--inspect=0.0.0.0:9229", "dist/main.js"]

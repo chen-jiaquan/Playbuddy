@@ -37,7 +37,7 @@ describe('P3-04 E2EE 跨设备同步内核', () => {
     // 服务端用自己的私钥与临时公钥协商，解开后得到恢复密钥
     const shared = deriveSyncKey(server.privateKey, bytesToBase64(ephemPub), 'recovery-escrow');
     const unwrapped = new TextDecoder().decode(
-      gcm(base64ToBytes(shared), base64ToBytes(wrapped.nonce), new TextEncoder().encode('paybuddy-recovery-escrow')).decrypt(ct)
+      gcm(base64ToBytes(shared), base64ToBytes(wrapped.nonce), new TextEncoder().encode('tuoda-recovery-escrow')).decrypt(ct)
     );
     expect(unwrapped).toBe(recovery);
     expect(deriveKeyFromRecovery(unwrapped, 'uid-1')).toBe(deriveKeyFromRecovery(recovery, 'uid-1'));

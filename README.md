@@ -1,4 +1,4 @@
-# PayBuddy「收款对话」
+# 妥搭
 
 > 不是催款工具，是关系感知的决策层。成功定义：到账 × 关系保全。
 
@@ -9,13 +9,14 @@
 | 目录 | 内容 |
 | --- | --- |
 | `docs/architecture.md` | 系统架构设计（三域数据边界、决策引擎、服务端与 Web 管理后台、Docker 部署、ADR） |
-| `docs/index.html` | Web 交互原型（8 步用户流程 + 独立 Web 管理后台示意） |
-| `docs/miniprogram/` | 微信小程序 G1 可上线实现（7 页面真实内核、加密四表、出站闸门；可直接用微信开发者工具打开） |
+| `docs/` | **仅存项目文档**（架构、规范、契约、政策、任务清单、数据库字典、性能报告），不存可运行代码 |
+| `prototypes/index.html` | Web 交互原型（8 步用户流程 + 独立 Web 管理后台示意） |
+| `clients/miniprogram/` | 微信小程序 G1 可上线完整工程（7 页面真实内核、加密四表、出站闸门；直接用微信开发者工具导入此目录） |
 | `docs/spec/` | `schema.sql`、`field-mapping.json`、`ruleset.json`、`openapi.yaml`、冷启动先验、页面/客户端契约与上线前置清单 |
 | `docs/隐私政策.md` | 通用正文 + 小程序/App 平台附录、同意/撤回同意与注销文案（上线前需法务定稿；各平台仅附对应附录） |
 | `docs/开发任务清单.md` | 从可开工骨架到 G1/G2/G3 上线的分阶段开发任务、依赖与验收标准 |
 | `docs/数据库字典.xlsx` | 三域表/字段/枚举/索引/RLS 字典；SQL 变更后运行 `npm run docs:db-dict` 同步 |
-| `packages/core/` | `@paybuddy/core`：零 I/O 共享领域内核（状态机、决策引擎、红线机检、投影闸门、基线闸门、HMAC） |
+| `packages/core/` | `@tuoda/core`：零 I/O 共享领域内核（状态机、决策引擎、红线机检、投影闸门、基线闸门、HMAC） |
 | `services/api/` | 模块化单体：`api` / `worker` / `migrate` 三个入口，实现 `/v1/*` 与 `/admin/v1/*` |
 | `services/admin/` | 独立内网管理后台静态 SPA（`edge` 托管，G2 启用） |
 | `clients/` | 本地加密存储与 E2EE 同步库、API 客户端、小程序接入层、三端原生工程/内核移植与商店合规材料 |
@@ -40,7 +41,7 @@ npm run bench:api            # 本地 API 容量基线压测
 
 ## 一键 Docker 启动与调试
 
-**IDE 运行和调试一键按钮**：打开左侧「运行和调试」面板（Ctrl+Shift+D），下拉框选择 `▶ PayBuddy: Docker 一键调试（F5）`，点击绿色 ▶ 或按 `F5` 即完成构建、迁移、启动与健康检查；随后选择 `🐞 PayBuddy: 附加到 API 容器 Inspector` 可断点调试容器内 API（`127.0.0.1:19229`）。也可选择 `▶ PayBuddy: Docker 一键启动（生产态）`、`▶ PayBuddy: 本地内存 API（无 Docker）` 或 `▶ PayBuddy: Docker 启动并附加调试器`。对应任务定义在 `.vscode/launch.json` 与 `.vscode/tasks.json`（`Ctrl+Shift+P` → `Tasks: Run Task` 可直接点选）。
+**IDE 运行和调试一键按钮**：打开左侧「运行和调试」面板（Ctrl+Shift+D），下拉框选择 `▶ 妥搭: Docker 一键调试（F5）`，点击绿色 ▶ 或按 `F5` 即完成构建、迁移、启动与健康检查；随后选择 `🐞 妥搭: 附加到 API 容器 Inspector` 可断点调试容器内 API（`127.0.0.1:19229`）。也可选择 `▶ 妥搭: Docker 一键启动（生产态）`、`▶ 妥搭: 本地内存 API（无 Docker）` 或 `▶ 妥搭: Docker 启动并附加调试器`。对应任务定义在 `.vscode/launch.json` 与 `.vscode/tasks.json`（`Ctrl+Shift+P` → `Tasks: Run Task` 可直接点选）。
 
 首次运行会自动从 `deploy/.env.example` 生成 `deploy/.env`（随机 `POSTGRES_PASSWORD` / `JWT_SECRET`，已被 `.gitignore` 忽略），并执行迁移与健康检查：
 
@@ -63,7 +64,7 @@ npm run dev:api            # http://127.0.0.1:8080/healthz, /readyz, /metrics
 npm run dev:worker         # 独立 Worker 进程
 ```
 
-- 原型预览：`cd docs && python3 -m http.server 8000`，打开 `http://localhost:8000/index.html`
+- 原型预览：`cd prototypes && python3 -m http.server 8000`，打开 `http://localhost:8000/index.html`
 - API 健康检查：`GET /healthz`、`GET /readyz`、`GET /metrics`
 - 接口契约：`docs/spec/openapi.yaml`
 - 实施顺序与上线前置：`docs/spec/ops-readiness.md`

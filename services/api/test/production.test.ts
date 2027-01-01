@@ -12,7 +12,7 @@ import { createExternalIdentityProvider, createPaymentTicketProvider } from '../
 import { createOidcAdminIdp, slaFor } from '../src/admin-idp.js';
 import { runWorkerCycle } from '../src/jobs.js';
 import { MemoryStore } from '../src/store.js';
-import { DEFAULT_RULESET } from '@paybuddy/core';
+import { DEFAULT_RULESET } from '@tuoda/core';
 
 const apps: FastifyInstance[] = [];
 const servers: Array<ReturnType<typeof createServer>> = [];
@@ -198,10 +198,10 @@ describe('P2-06 Worker 批任务与发件箱、P2-07 管理后台 OIDC/SLA', () 
     await store.seedSaltMeta(expiredMeta);
     await store.enqueueOutbox('agg_event.closed', 'evt-1');
     // 锁被占用时跳过本轮
-    await redis.acquireLock('paybuddy:worker:leader', 60);
+    await redis.acquireLock('tuoda:worker:leader', 60);
     const skipped = await runWorkerCycle(ctx, { now: new Date('2026-11-01T00:00:00Z') });
     expect(skipped.acquired).toBe(false);
-    await redis.releaseLock('paybuddy:worker:leader');
+    await redis.releaseLock('tuoda:worker:leader');
 
     const result = await runWorkerCycle(ctx, {
       mode: ['rotation', 'baseline'], now: new Date('2026-11-01T00:00:00Z'), baselineMonth: '2026-09'

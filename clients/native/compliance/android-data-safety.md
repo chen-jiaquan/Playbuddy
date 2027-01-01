@@ -14,4 +14,4 @@
 | 剪贴板 | 应用只写入剪贴板；不读取剪贴板内容、不读取聊天记录、不代发消息 | `AndroidClipboardPort` |
 | 权限 | `INTERNET`、`POST_NOTIFICATIONS`、`READ_MEDIA_IMAGES`（使用时申请）；不申请悬浮窗、短信、通讯录、后台同步 | `AndroidManifest.xml` |
 
-**显著告知**：Deliver 页复制文案前须提示「文案仅复制到剪贴板，请自行粘贴发送；PayBuddy 不会代发消息」，满足 Google Play 剪贴板使用政策。
+**显著告知**：Deliver 页复制文案前须提示「文案仅复制到剪贴板，请自行粘贴发送；妥搭不会代发消息」，满足 Google Play 剪贴板使用政策。

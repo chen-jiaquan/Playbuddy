@@ -3,7 +3,7 @@ import { createWxHarness } from './wx-harness';
 import { createApp } from '../../services/api/src/app.js';
 import { loadConfig } from '../../services/api/src/config.js';
 
-const core = require('../../docs/miniprogram/utils/paybuddy-core.js');
+const core = require('../../clients/miniprogram/utils/tuoda-core.js');
 
 function isoDaysAgo(days: number): string {
   const d = new Date();
@@ -43,7 +43,7 @@ describe('P3 G2 社区与 opt-in 投影闭环', () => {
       args.success({ statusCode: res.statusCode, data, header: res.headers });
     };
     await h.bootApp();
-    const pb = h.app.paybuddy;
+    const pb = h.app.tuoda;
     pb.acceptPrivacy();
     const rec = await pb.newCase('quick', goldenFields());
     await pb.confirmSummary(rec.case_id, rec.fields, 0);
@@ -97,7 +97,7 @@ describe('P3 G2 社区与 opt-in 投影闭环', () => {
       args.success({ statusCode: res.statusCode, data, header: res.headers });
     };
     await h.bootApp();
-    const pb = h.app.paybuddy;
+    const pb = h.app.tuoda;
     pb.acceptPrivacy();
     const cm = h.page('community');
     await cm.onLoad();
@@ -150,7 +150,7 @@ describe('P3 G2 社区与 opt-in 投影闭环', () => {
       }
     });
     await h.bootApp();
-    const pb = h.app.paybuddy;
+    const pb = h.app.tuoda;
     pb.acceptPrivacy();
     const rec = await pb.newCase('quick', goldenFields());
     await pb.confirmSummary(rec.case_id, rec.fields, 0);
@@ -184,7 +184,7 @@ describe('P3 G2 社区与 opt-in 投影闭环', () => {
       args.success({ statusCode: res.statusCode, data, header: res.headers });
     };
     await h.bootApp();
-    const pb = h.app.paybuddy;
+    const pb = h.app.tuoda;
     pb.acceptPrivacy();
     await pb.setConsent({ cloud_sync: 1 });
 

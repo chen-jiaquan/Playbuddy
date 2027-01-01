@@ -11,16 +11,19 @@
 CREATE TABLE identity_map (
   uid                  TEXT PRIMARY KEY,          -- 内部匿名 UID，与 agg_event 无外键
   platform             TEXT NOT NULL CHECK (platform IN ('wechat','android','ios','harmonyos')),
+  app_id               TEXT NOT NULL DEFAULT '', -- 小程序 AppID 等平台应用标识；个人→企业主体/迁移时区分 openid 作用域
   external_subject     TEXT NOT NULL,             -- openid / 匿名 UUID / AAID，仅本表保存
   created_at           TEXT NOT NULL,
   last_seen_at         TEXT,
-  UNIQUE (platform, external_subject)
+  UNIQUE (platform, app_id, external_subject)
 );
 
 CREATE TABLE user_consent (
   uid                  TEXT PRIMARY KEY REFERENCES identity_map(uid),
   opted_in             INTEGER NOT NULL DEFAULT 0 CHECK (opted_in IN (0,1)),
   cloud_sync           INTEGER NOT NULL DEFAULT 0 CHECK (cloud_sync IN (0,1)),
+  policy_version       TEXT NOT NULL DEFAULT 'v1-personal', -- 同意所依据的隐私政策/主体版本；主体变更时旧值须重新确认
+  subject_type         TEXT NOT NULL DEFAULT 'personal' CHECK (subject_type IN ('personal','enterprise')),
   updated_at           TEXT NOT NULL
 );
 

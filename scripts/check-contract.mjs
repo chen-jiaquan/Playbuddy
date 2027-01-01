@@ -19,7 +19,7 @@ const projectionSchema = spec.components?.schemas?.AggEventProjection;
 if (projectionSchema?.additionalProperties !== false) failures.push('AggEventProjection must set additionalProperties: false');
 
 // 2. 服务端 SQL 不得创建域一 local_* 表
-for (const file of ['deploy/db/001_server_schema.sql', 'deploy/db/002_roles_rls.sql']) {
+for (const file of ['deploy/db/001_server_schema.sql', 'deploy/db/002_roles_rls.sql', 'deploy/db/003_subject_migration_readiness.sql']) {
   const sql = read(file).replace(/--[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   if (/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?local_/i.test(sql)) failures.push(`local_* table in ${file}`);
   if (/SERIAL|AUTOINCREMENT/i.test(sql)) failures.push(`auto-increment PK in ${file}`);
@@ -28,6 +28,21 @@ if (!read('deploy/db/001_server_schema.sql').includes('PARTITION BY RANGE (contr
   failures.push('agg_event monthly partition missing');
 }
 if (!read('deploy/db/002_roles_rls.sql').includes('pb_admin_ro')) failures.push('pb_admin_ro role missing');
+
+// 2b. 主体变更（个人→企业）与 AppID 迁移预留
+const schema001 = read('deploy/db/001_server_schema.sql').replace(/\s+/g, ' ');
+const migration003 = read('deploy/db/003_subject_migration_readiness.sql');
+for (const token of ['app_id TEXT NOT NULL DEFAULT', 'UNIQUE (platform, app_id, external_subject)',
+  'policy_version TEXT NOT NULL DEFAULT', "subject_type TEXT NOT NULL DEFAULT 'personal' CHECK (subject_type IN ('personal','enterprise'))"]) {
+  if (!schema001.includes(token)) failures.push(`subject migration readiness missing in 001: ${token}`);
+}
+if (!read('deploy/db/002_roles_rls.sql').includes('p_app_id TEXT DEFAULT \'\',') ||
+    !read('deploy/db/002_roles_rls.sql').includes("p_subject_type TEXT DEFAULT 'personal'")) {
+  failures.push('pb_resolve_uid must accept app_id, policy_version and subject_type');
+}
+for (const token of ['ADD COLUMN IF NOT EXISTS', 'DROP FUNCTION IF EXISTS pb_resolve_uid(TEXT, TEXT, TEXT)', 'identity_map_platform_app_subject_key']) {
+  if (!migration003.includes(token)) failures.push(`idempotent migration missing in 003: ${token}`);
+}
 
 // 3. 规则包与 field-mapping.json 红线一致
 const ruleset = JSON.parse(read('docs/spec/ruleset.json'));
@@ -43,7 +58,7 @@ if (ruleset.projection_whitelist.length !== mapping.decision_to_agg.fields.lengt
 // 4. 源码静态扫描（排除测试、contract 脚本与本机域一定义）
 const scanDirs = [
   'packages/core/src', 'services/api/src', 'clients/local-core/src', 'services/admin',
-  'clients/miniprogram', 'docs/miniprogram'
+  'clients/miniprogram'
 ];
 const identifierBlacklist = ['auto_send', 'send_message', 'push_message_to_contact', 'sync_chat_history', 'upload_local_case'];
 for (const dir of scanDirs) {
@@ -52,7 +67,7 @@ for (const dir of scanDirs) {
     for (const entry of readdirSync(d, { withFileTypes: true })) {
       const p = resolve(d, entry.name);
       if (entry.isDirectory()) walk(p);
-      else if (entry.name === 'paybuddy-core.js') continue; // 由 packages/core 生成的 CommonJS 包，源已扫描
+      else if (entry.name === 'tuoda-core.js') continue; // 由 packages/core 生成的 CommonJS 包，源已扫描
       else if (['.ts', '.js', '.mjs', '.html'].includes(extname(entry.name))) {
         const src = readFileSync(p, 'utf8');
         for (const [lineNo, line] of src.split('\n').entries()) {
@@ -71,14 +86,14 @@ for (const dir of scanDirs) {
 
 // 5. G1 小程序产物与 SPI 边界检查
 for (const f of [
-  'docs/miniprogram/utils/paybuddy-core.js',
-  'docs/miniprogram/utils/runtime.js',
-  'docs/miniprogram/utils/service.js'
+  'clients/miniprogram/utils/tuoda-core.js',
+  'clients/miniprogram/utils/runtime.js',
+  'clients/miniprogram/utils/service.js'
 ]) {
   if (!existsSync(resolve(root, f))) failures.push(`missing miniprogram runtime: ${f}`);
 }
-if (existsSync(resolve(root, 'docs/miniprogram/utils/data.js'))) failures.push('demo data.js still present');
-const pageDir = resolve(root, 'docs/miniprogram/pages');
+if (existsSync(resolve(root, 'clients/miniprogram/utils/data.js'))) failures.push('demo data.js still present');
+const pageDir = resolve(root, 'clients/miniprogram/pages');
 for (const page of readdirSync(pageDir)) {
   const js = resolve(pageDir, page, `${page}.js`);
   if (!existsSync(js)) { failures.push(`missing page script: ${page}`); continue; }

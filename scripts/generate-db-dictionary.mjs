@@ -9,6 +9,9 @@ const FIELD_NOTES = {
   uid: '内部匿名 UID，与 agg_event 无外键',
   platform: '来源平台枚举',
   external_subject: 'openid / 匿名安装 UUID / AAID，仅 identity_map 保存，后台禁读',
+  app_id: '平台应用标识（小程序 AppID）；个人→企业主体/迁移时按作用域区分 openid',
+  policy_version: '同意所依据的隐私政策/主体版本；主体变更时旧版本视为失效须重新确认',
+  subject_type: '运营主体类型 personal / enterprise，标识个人信息处理者法律主体',
   opted_in: '匿名事件投影同意开关；1=允许，0=关闭',
   cloud_sync: 'E2EE 跨设备同步开关（G2 可选）',
   contribution_month: 'YYYY-MM 月份桶，禁止日/周级下钻',
@@ -184,7 +187,7 @@ const allTables = [...local.tables, ...server.tables];
 const allIndexes = [...local.indexes, ...server.indexes];
 
 const wb = new ExcelJS.Workbook();
-wb.creator = 'PayBuddy';
+wb.creator = 'Tuoda';
 wb.created = new Date();
 const FONT = 'Arial';
 const HEADER_FILL = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F4E78' } };
@@ -224,7 +227,7 @@ function setWidths(sheet, widths) {
 
 // 1. 总览
 const overview = wb.addWorksheet('总览');
-overview.addRow(['PayBuddy「收款对话」数据库字典']);
+overview.addRow(['妥搭数据库字典']);
 overview.getRow(1).font = { name: FONT, size: 16, bold: true, color: { argb: 'FF1F4E78' } };
 overview.addRow([]);
 const meta = [

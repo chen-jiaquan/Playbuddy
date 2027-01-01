@@ -1,4 +1,4 @@
-// 生成四端共享 golden vector（20 组典型 case + 哈希/HMAC 向量），由 @paybuddy/core 单一来源导出。
+// 生成四端共享 golden vector（20 组典型 case + 哈希/HMAC 向量），由 @tuoda/core 单一来源导出。
 // 任何规则包变更须重跑本脚本并同步三端内核测试。
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';

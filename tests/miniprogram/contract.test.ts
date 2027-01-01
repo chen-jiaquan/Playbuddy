@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createWxHarness } from './wx-harness';
 
-const core = require('../../docs/miniprogram/utils/paybuddy-core.js');
-const serviceModule = require('../../docs/miniprogram/utils/service.js');
+const core = require('../../clients/miniprogram/utils/tuoda-core.js');
+const serviceModule = require('../../clients/miniprogram/utils/service.js');
 
 function isoDaysAgo(days: number): string {
   const d = new Date();
@@ -29,7 +29,7 @@ describe('G1 小程序页面契约与真实内核', () => {
       ['account', 'community', 'decision', 'deliver', 'home', 'status', 'summary']
     );
     const fs = require('node:fs');
-    const pagesDir = require('node:path').resolve(process.cwd(), 'docs/miniprogram/pages');
+    const pagesDir = require('node:path').resolve(process.cwd(), 'clients/miniprogram/pages');
     for (const name of ['home', 'summary', 'decision', 'deliver', 'status', 'community', 'account']) {
       const js = fs.readFileSync(`${pagesDir}/${name}/${name}.js`, 'utf8');
       expect(js).not.toContain('林老师');
@@ -41,12 +41,12 @@ describe('G1 小程序页面契约与真实内核', () => {
   it('Home 隐私同意 → 极简补录 → Summary 核对闸门 → Decision 黄金向量一致', async () => {
     const h = createWxHarness();
     await h.bootApp();
-    expect(h.app.paybuddy.privacyAccepted()).toBe(false);
+    expect(h.app.tuoda.privacyAccepted()).toBe(false);
 
     const home = h.page('home');
     await home.onShow();
     expect(h.modals[0].content).toContain('加密保存在您的设备本地');
-    expect(h.app.paybuddy.privacyAccepted()).toBe(true);
+    expect(h.app.tuoda.privacyAccepted()).toBe(true);
 
     // Summary：低把握字段提示 + 用户编辑即 conf=0
     await home.startFrom('quick', '', '');
@@ -65,14 +65,14 @@ describe('G1 小程序页面契约与真实内核', () => {
     expect(summary.data.editCount).toBe(1);
 
     await summary.confirm();
-    const caseId = h.app.paybuddy.currentCase().case_id;
-    const log = h.app.paybuddy.getLogs(caseId)[0];
+    const caseId = h.app.tuoda.currentCase().case_id;
+    const log = h.app.tuoda.getLogs(caseId)[0];
     // 极简补录填入 6 个字段 + 手工修改 1 次 = 7 次修改，全部回流 conf=0
     expect(log.summary_edit_count).toBe(7);
 
     const decisionPage = h.page('decision');
     await decisionPage.onLoad({ caseId });
-    const d = await h.app.paybuddy.getDecision(caseId);
+    const d = await h.app.tuoda.getDecision(caseId);
     expect(d.recommend_timing).toBe('wait3');
     expect(d.tone_cap).toBe(1);
     expect(d.n).toBeGreaterThan(0);
@@ -89,9 +89,9 @@ describe('G1 小程序页面契约与真实内核', () => {
   it('决策卡超档仅提示不阻断，关系资本调整即时生效', async () => {
     const h = createWxHarness();
     await h.bootApp();
-    h.app.paybuddy.acceptPrivacy();
-    const rec = await h.app.paybuddy.newCase('quick', goldenFields().map((f) => ({ ...f, user_confirmed: true })));
-    await h.app.paybuddy.confirmSummary(rec.case_id, rec.fields, 0);
+    h.app.tuoda.acceptPrivacy();
+    const rec = await h.app.tuoda.newCase('quick', goldenFields().map((f) => ({ ...f, user_confirmed: true })));
+    await h.app.tuoda.confirmSummary(rec.case_id, rec.fields, 0);
     const page = h.page('decision');
     await page.onLoad({ caseId: rec.case_id });
     page.selectTone({ currentTarget: { dataset: { index: 2 } } });
@@ -108,13 +108,13 @@ describe('G1 小程序页面契约与真实内核', () => {
   it('送达 → 状态机 5 段轨道与 BL1/BL2/BL3 补救', async () => {
     const h = createWxHarness();
     await h.bootApp();
-    h.app.paybuddy.acceptPrivacy();
-    const rec = await h.app.paybuddy.newCase('quick', goldenFields().map((f) => ({ ...f, user_confirmed: true })));
-    await h.app.paybuddy.confirmSummary(rec.case_id, rec.fields, 0);
+    h.app.tuoda.acceptPrivacy();
+    const rec = await h.app.tuoda.newCase('quick', goldenFields().map((f) => ({ ...f, user_confirmed: true })));
+    await h.app.tuoda.confirmSummary(rec.case_id, rec.fields, 0);
 
     // BL1：生成未发
-    await h.app.paybuddy.applyStateEvent(rec.case_id, { type: 'CONFIRM_SUMMARY' });
-    expect(h.app.paybuddy.getState(rec.case_id).broken_links).toContain('BL1');
+    await h.app.tuoda.applyStateEvent(rec.case_id, { type: 'CONFIRM_SUMMARY' });
+    expect(h.app.tuoda.getState(rec.case_id).broken_links).toContain('BL1');
 
     const deliver = h.page('deliver');
     await deliver.onLoad({ caseId: rec.case_id, tone: 1 });
@@ -122,27 +122,27 @@ describe('G1 小程序页面契约与真实内核', () => {
     await deliver.saveTicket();
     expect(deliver.data.ticket.ticket_id).toBe('ticket-1');
     await deliver.markSent();
-    expect(h.app.paybuddy.getState(rec.case_id).state).toBe('已发出');
+    expect(h.app.tuoda.getState(rec.case_id).state).toBe('已发出');
 
     // BL2：发了没承诺日
-    expect(h.app.paybuddy.getState(rec.case_id).broken_links).toContain('BL2');
+    expect(h.app.tuoda.getState(rec.case_id).broken_links).toContain('BL2');
     const status = h.page('status');
     await status.onLoad({ caseId: rec.case_id });
     status.openPromiseInput();
     status.onPromiseInput({ detail: { value: '尽快' } });
     await status.confirmPromise();
     expect(h.toasts).toContain('请填写 YYYY-MM-DD 具体日期');
-    expect(h.app.paybuddy.getState(rec.case_id).promised_date_exact).toBeNull();
+    expect(h.app.tuoda.getState(rec.case_id).promised_date_exact).toBeNull();
     status.onPromiseInput({ detail: { value: '2026-12-31' } });
     await status.confirmPromise();
-    expect(h.app.paybuddy.getState(rec.case_id).state).toBe('已承诺');
-    expect(h.app.paybuddy.getState(rec.case_id).broken_links).not.toContain('BL2');
+    expect(h.app.tuoda.getState(rec.case_id).state).toBe('已承诺');
+    expect(h.app.tuoda.getState(rec.case_id).broken_links).not.toContain('BL2');
 
     // still_open 不闭环、不计投影
-    await h.app.paybuddy.recordResult(rec.case_id, 'still_open');
-    expect(h.app.paybuddy.getState(rec.case_id).projection_eligible).toBe(false);
-    await h.app.paybuddy.recordResult(rec.case_id, 'unpaid_escalated');
-    const state = h.app.paybuddy.getState(rec.case_id);
+    await h.app.tuoda.recordResult(rec.case_id, 'still_open');
+    expect(h.app.tuoda.getState(rec.case_id).projection_eligible).toBe(false);
+    await h.app.tuoda.recordResult(rec.case_id, 'unpaid_escalated');
+    const state = h.app.tuoda.getState(rec.case_id);
     expect(state.state).toBe('闭环');
     expect(state.broken_links).toContain('BL3');
     expect(state.projection_eligible).toBe(true);
@@ -151,25 +151,25 @@ describe('G1 小程序页面契约与真实内核', () => {
   it('Account：opt-in 单独同意、撤回、一键清除与注销', async () => {
     const h = createWxHarness();
     await h.bootApp();
-    h.app.paybuddy.acceptPrivacy();
-    await h.app.paybuddy.newCase('quick', goldenFields().map((f) => ({ ...f, user_confirmed: true })));
+    h.app.tuoda.acceptPrivacy();
+    await h.app.tuoda.newCase('quick', goldenFields().map((f) => ({ ...f, user_confirmed: true })));
     const acct = h.page('account');
     await acct.onShow();
 
     acct.toggleContribute({ detail: { value: true } });
     expect(h.modals.some((m) => m.content.includes('是否匿名参与群体基准'))).toBe(true);
     await new Promise((r) => setTimeout(r, 0));
-    expect(h.app.paybuddy.getConsent().opted_in).toBe(1);
+    expect(h.app.tuoda.getConsent().opted_in).toBe(1);
 
     acct.toggleContribute({ detail: { value: false } });
     await new Promise((r) => setTimeout(r, 0));
-    expect(h.app.paybuddy.getConsent().opted_in).toBe(0);
+    expect(h.app.tuoda.getConsent().opted_in).toBe(0);
 
     acct.purgeLocal();
     await new Promise((r) => setTimeout(r, 0));
-    expect(h.app.paybuddy.listCases()).toHaveLength(0);
-    expect(h.app.paybuddy.privacyAccepted()).toBe(false);
-    expect([...h.store.keys()].filter((k) => k.startsWith('paybuddy.local.v1:'))).toHaveLength(0);
+    expect(h.app.tuoda.listCases()).toHaveLength(0);
+    expect(h.app.tuoda.privacyAccepted()).toBe(false);
+    expect([...h.store.keys()].filter((k) => k.startsWith('tuoda.local.v1:'))).toHaveLength(0);
   });
 
   it('G1 Community 按开关隐藏，无社区出站请求', async () => {
@@ -191,10 +191,10 @@ describe('G1 小程序页面契约与真实内核', () => {
       }
     });
     await h.bootApp();
-    expect(h.app.paybuddy.getRulesetVersion()).toBe('1.0.0');
-    const res = await h.app.paybuddy.syncRuleset();
+    expect(h.app.tuoda.getRulesetVersion()).toBe('1.0.0');
+    const res = await h.app.tuoda.syncRuleset();
     expect(res.version).toBe('1.0.0');
-    expect(h.wx.getStorageSync('paybuddy.ruleset.etag')).toBe('"1.0.0"');
+    expect(h.wx.getStorageSync('tuoda.ruleset.etag')).toBe('"1.0.0"');
     expect(serviceModule.parseDueDate('9月12日')).toMatch(/^\d{4}-09-12$/);
     expect(serviceModule.computeOverdueDays('2026-09-12', new Date('2026-09-30'))).toBe(18);
   });

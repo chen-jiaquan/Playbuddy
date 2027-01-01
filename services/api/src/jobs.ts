@@ -1,4 +1,4 @@
-import { computeBaselineBatch, DEFAULT_RULESET } from '@paybuddy/core';
+import { computeBaselineBatch, DEFAULT_RULESET } from '@tuoda/core';
 import type { AppContext } from './context.js';
 import { logInfo, logWarn } from './logger.js';
 
@@ -25,7 +25,7 @@ export interface WorkerCycleResult {
 export async function runWorkerCycle(ctx: AppContext, options: WorkerCycleOptions = {}): Promise<WorkerCycleResult> {
   const mode = options.mode ?? ['baseline', 'rotation', 'cleanup'];
   const now = options.now ?? new Date();
-  const lockKey = options.lockKey ?? 'paybuddy:worker:leader';
+  const lockKey = options.lockKey ?? 'tuoda:worker:leader';
   const lockTtl = options.lockTtl ?? ctx.config.workerLockTtl;
   const result: WorkerCycleResult = {
     acquired: false, destroyedSalts: 0, baselinePublished: false,

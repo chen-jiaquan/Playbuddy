@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createWxHarness } from './wx-harness';
 
-const runtime = require('../../docs/miniprogram/utils/runtime.js');
-const core = require('../../docs/miniprogram/utils/paybuddy-core.js');
+const runtime = require('../../clients/miniprogram/utils/runtime.js');
+const core = require('../../clients/miniprogram/utils/tuoda-core.js');
 
 const FORBIDDEN_KEYS = [
   'local_client_id', 'local_case_id', 'local_decision_log', 'local_user_adoption',
@@ -22,7 +22,7 @@ describe('P1-10 小程序隐私回归与出站抓包', () => {
   it('AES-256-GCM 落盘不含称呼/金额/原文，purgeAll 清除全部密钥与记录', async () => {
     const h = createWxHarness();
     await h.bootApp();
-    const pb = h.app.paybuddy;
+    const pb = h.app.tuoda;
     pb.acceptPrivacy();
     const rec = await pb.newCase('text_paste', [
       { key: 'client', value: '林老师', confidence: 0.99 },
@@ -34,7 +34,7 @@ describe('P1-10 小程序隐私回归与出站抓包', () => {
     ]);
     await pb.confirmSummary(rec.case_id, rec.fields, 0);
 
-    const blobs = [...h.store.entries()].filter(([k]) => k.startsWith('paybuddy.local.v1:'));
+    const blobs = [...h.store.entries()].filter(([k]) => k.startsWith('tuoda.local.v1:'));
     expect(blobs.length).toBeGreaterThanOrEqual(2);
     const serialized = JSON.stringify(blobs);
     for (const secret of ['林老师', '8600', '品牌视觉方案终稿', '这周走完流程', '对方说在走流程']) {
@@ -44,7 +44,7 @@ describe('P1-10 小程序隐私回归与出站抓包', () => {
     expect(loaded.fields[0].value).toBe('林老师');
 
     await pb.purgeAll();
-    expect([...h.store.keys()].filter((k) => k.startsWith('paybuddy.local.v1'))).toHaveLength(0);
+    expect([...h.store.keys()].filter((k) => k.startsWith('tuoda.local.v1'))).toHaveLength(0);
     expect([...h.store.keys()].filter((k) => k.includes('auth_seed') || k.includes('nonce_seq'))).toHaveLength(0);
   });
 
@@ -82,7 +82,7 @@ describe('P1-10 小程序隐私回归与出站抓包', () => {
       }
     });
     await h.bootApp();
-    const pb = h.app.paybuddy;
+    const pb = h.app.tuoda;
     pb.acceptPrivacy();
 
     const home = h.page('home');
@@ -154,13 +154,13 @@ describe('P1-10 小程序隐私回归与出站抓包', () => {
     const path = require('node:path');
     const root = process.cwd();
     const files = [
-      ...fs.readdirSync(path.join(root, 'docs/miniprogram/pages')).flatMap((d: string) =>
-        fs.readdirSync(path.join(root, 'docs/miniprogram/pages', d))
+      ...fs.readdirSync(path.join(root, 'clients/miniprogram/pages')).flatMap((d: string) =>
+        fs.readdirSync(path.join(root, 'clients/miniprogram/pages', d))
           .filter((f: string) => f.endsWith('.js'))
-          .map((f: string) => path.join(root, 'docs/miniprogram/pages', d, f))
+          .map((f: string) => path.join(root, 'clients/miniprogram/pages', d, f))
       ),
-      path.join(root, 'docs/miniprogram/utils/service.js'),
-      path.join(root, 'clients/miniprogram/runtime.js')
+      path.join(root, 'clients/miniprogram/utils/service.js'),
+      path.join(root, 'clients/miniprogram/utils/runtime.js')
     ];
     for (const file of files) {
       const src = fs.readFileSync(file, 'utf8');
@@ -170,6 +170,6 @@ describe('P1-10 小程序隐私回归与出站抓包', () => {
         expect(src).not.toMatch(/\bwx\.(request|uploadFile|login|getClipboardData|chooseMedia|setClipboardData)\s*\(/);
       }
     }
-    expect(fs.existsSync(path.join(root, 'docs/miniprogram/utils/data.js'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'clients/miniprogram/utils/data.js'))).toBe(false);
   });
 });

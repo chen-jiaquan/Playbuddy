@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
-import type { AggEventCandidate, BaselineRawEvent, BaselineSnapshotRecord } from '@paybuddy/core';
+import type { AggEventCandidate, BaselineRawEvent, BaselineSnapshotRecord } from '@tuoda/core';
 import type { SaltMeta } from './salt.js';
 import type { Platform } from './auth.js';
-import { DEFAULT_RULESET } from '@paybuddy/core';
+import { DEFAULT_RULESET } from '@tuoda/core';
 
 export interface Flags {
   community_enabled: boolean;
@@ -13,11 +13,16 @@ export interface Flags {
   admin_baseline_publish: boolean;
 }
 
-export interface ConsentState { opted_in: number; cloud_sync: number }
+export interface ConsentState {
+  opted_in: number;
+  cloud_sync: number;
+  policy_version?: string;
+  subject_type?: 'personal' | 'enterprise';
+}
 
 export interface Store {
   ready(): Promise<{ db: boolean }>;
-  resolveIdentity(platform: Platform, externalSubject: string): Promise<string>;
+  resolveIdentity(platform: Platform, externalSubject: string, appId?: string): Promise<string>;
   deleteAccount(uid: string): Promise<void>;
   getConsent(uid: string): Promise<ConsentState>;
   patchConsent(uid: string, patch: Partial<ConsentState>): Promise<ConsentState>;
@@ -76,7 +81,9 @@ const nowIso = () => new Date().toISOString();
 
 /** 内存实现：单元测试与本地无数据库开发使用；生产使用 PgStore */
 export class MemoryStore implements Store {
-  private identities = new Map<string, string>(); // `${platform}:${externalSubject}` -> uid
+  private identities = new Map<string, string>(); // `${platform}:${appId}:${externalSubject}` -> uid
+  private readonly policyVersion: string;
+  private readonly subjectType: 'personal' | 'enterprise';
   private consents = new Map<string, ConsentState>();
   private idem = new Map<string, number>();
   private agg = new Map<string, AggEventCandidate>();
@@ -96,15 +103,21 @@ export class MemoryStore implements Store {
   private outbox: Array<{ outbox_id: string; event_type: string; payload_ref: string; created_at: string; published_at: string | null; attempt_count: number }> = [];
   private ocrProvider = 'self_hosted';
 
+  constructor(policyVersion = 'v1-personal', subjectType: 'personal' | 'enterprise' = 'personal') {
+    this.policyVersion = policyVersion;
+    this.subjectType = subjectType;
+  }
+
   async ready(): Promise<{ db: boolean }> { return { db: true }; }
 
-  async resolveIdentity(platform: Platform, externalSubject: string): Promise<string> {
-    const k = `${platform}:${externalSubject}`;
+  async resolveIdentity(platform: Platform, externalSubject: string, appId = ''): Promise<string> {
+    const k = `${platform}:${appId}:${externalSubject}`;
     let uid = this.identities.get(k);
     if (!uid) {
-      uid = randomUUID();
+      const h = createHash('sha256').update(k).digest('hex');
+      uid = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
       this.identities.set(k, uid);
-      this.consents.set(uid, { opted_in: 0, cloud_sync: 0 });
+      this.consents.set(uid, { opted_in: 0, cloud_sync: 0, policy_version: this.policyVersion, subject_type: this.subjectType });
     }
     return uid;
   }
@@ -116,12 +129,17 @@ export class MemoryStore implements Store {
   }
 
   async getConsent(uid: string): Promise<ConsentState> {
-    return this.consents.get(uid) ?? { opted_in: 0, cloud_sync: 0 };
+    return this.consents.get(uid) ?? { opted_in: 0, cloud_sync: 0, policy_version: this.policyVersion, subject_type: this.subjectType };
   }
 
   async patchConsent(uid: string, patch: Partial<ConsentState>): Promise<ConsentState> {
     const cur = await this.getConsent(uid);
-    const next = { opted_in: patch.opted_in ?? cur.opted_in, cloud_sync: patch.cloud_sync ?? cur.cloud_sync };
+    const next: ConsentState = {
+      opted_in: patch.opted_in ?? cur.opted_in,
+      cloud_sync: patch.cloud_sync ?? cur.cloud_sync,
+      policy_version: cur.policy_version ?? this.policyVersion,
+      subject_type: cur.subject_type ?? this.subjectType
+    };
     this.consents.set(uid, next);
     return next;
   }

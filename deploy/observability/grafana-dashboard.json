@@ -1,30 +1,30 @@
 {
-  "title": "PayBuddy 生产运维看板",
-  "uid": "paybuddy-ops",
+  "title": "Tuoda 生产运维看板",
+  "uid": "tuoda-ops",
   "schemaVersion": 39,
   "refresh": "30s",
   "time": { "from": "now-6h", "to": "now" },
   "panels": [
     { "id": 1, "type": "timeseries", "title": "API 请求量与 P95", "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }, "targets": [
-      { "expr": "sum(rate(paybuddy_requests_total[5m]))", "legendFormat": "QPS" },
+      { "expr": "sum(rate(tuoda_requests_total[5m]))", "legendFormat": "QPS" },
       { "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))", "legendFormat": "P95(s)" }
     ] },
     { "id": 2, "type": "timeseries", "title": "解析 P95 与错误", "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }, "targets": [
-      { "expr": "histogram_quantile(0.95, sum(rate(paybuddy_parse_duration_seconds_bucket[5m])) by (le))", "legendFormat": "解析P95(s)" },
-      { "expr": "rate(paybuddy_errors_5xx_total[5m])", "legendFormat": "5xx/s" }
+      { "expr": "histogram_quantile(0.95, sum(rate(tuoda_parse_duration_seconds_bucket[5m])) by (le))", "legendFormat": "解析P95(s)" },
+      { "expr": "rate(tuoda_errors_5xx_total[5m])", "legendFormat": "5xx/s" }
     ] },
     { "id": 3, "type": "stat", "title": "匿名投影接受 / 拒绝", "gridPos": { "x": 0, "y": 8, "w": 6, "h": 6 }, "targets": [
-      { "expr": "paybuddy_projection_accepted_total", "legendFormat": "accepted" },
-      { "expr": "paybuddy_projection_rejected_total", "legendFormat": "rejected" }
+      { "expr": "tuoda_projection_accepted_total", "legendFormat": "accepted" },
+      { "expr": "tuoda_projection_rejected_total", "legendFormat": "rejected" }
     ] },
     { "id": 4, "type": "stat", "title": "发件箱积压", "gridPos": { "x": 6, "y": 8, "w": 6, "h": 6 }, "targets": [
-      { "expr": "paybuddy_outbox_pending", "legendFormat": "pending" }
+      { "expr": "tuoda_outbox_pending", "legendFormat": "pending" }
     ] },
     { "id": 5, "type": "stat", "title": "月度盐临近销毁", "gridPos": { "x": 12, "y": 8, "w": 6, "h": 6 }, "targets": [
-      { "expr": "paybuddy_salt_days_to_destroy", "legendFormat": "days" }
+      { "expr": "tuoda_salt_days_to_destroy", "legendFormat": "days" }
     ] },
     { "id": 6, "type": "stat", "title": "复核 24h SLA 超时", "gridPos": { "x": 18, "y": 8, "w": 6, "h": 6 }, "targets": [
-      { "expr": "paybuddy_moderation_sla_breached_total", "legendFormat": "breached" }
+      { "expr": "tuoda_moderation_sla_breached_total", "legendFormat": "breached" }
     ] }
   ]
 }

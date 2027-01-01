@@ -4,7 +4,7 @@ import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 process.env.NODE_ENV = 'test';
-process.env.PAYBUDDY_QUIET_LOGS = '1';
+process.env.TUODA_QUIET_LOGS = '1';
 const { createApp } = await import('../services/api/dist/app.js');
 const { loadConfig } = await import('../services/api/dist/config.js');
 

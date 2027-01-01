@@ -2,7 +2,7 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "▶ PayBuddy: Docker 一键调试（F5）",
+      "name": "▶ 妥搭: Docker 一键调试（F5）",
       "type": "node",
       "request": "launch",
       "runtimeExecutable": "npm",
@@ -13,7 +13,7 @@
       "skipFiles": ["<node_internals>/**"]
     },
     {
-      "name": "▶ PayBuddy: Docker 一键启动（生产态）",
+      "name": "▶ 妥搭: Docker 一键启动（生产态）",
       "type": "node",
       "request": "launch",
       "runtimeExecutable": "npm",
@@ -24,7 +24,7 @@
       "skipFiles": ["<node_internals>/**"]
     },
     {
-      "name": "🐞 PayBuddy: 附加到 API 容器 Inspector",
+      "name": "🐞 妥搭: 附加到 API 容器 Inspector",
       "type": "node",
       "request": "attach",
       "address": "127.0.0.1",
@@ -37,7 +37,7 @@
       "skipFiles": ["<node_internals>/**"]
     },
     {
-      "name": "▶ PayBuddy: 本地内存 API（无 Docker）",
+      "name": "▶ 妥搭: 本地内存 API（无 Docker）",
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/scripts/dev.mjs",
@@ -53,7 +53,7 @@
       "skipFiles": ["<node_internals>/**"]
     },
     {
-      "name": "▶ PayBuddy: 本地 Worker（无 Docker）",
+      "name": "▶ 妥搭: 本地 Worker（无 Docker）",
       "type": "node",
       "request": "launch",
       "program": "${workspaceFolder}/scripts/dev.mjs",
@@ -66,10 +66,10 @@
   ],
   "compounds": [
     {
-      "name": "▶ PayBuddy: Docker 启动并附加调试器",
+      "name": "▶ 妥搭: Docker 启动并附加调试器",
       "configurations": [
-        "▶ PayBuddy: Docker 一键调试（F5）",
-        "🐞 PayBuddy: 附加到 API 容器 Inspector"
+        "▶ 妥搭: Docker 一键调试（F5）",
+        "🐞 妥搭: 附加到 API 容器 Inspector"
       ],
       "stopAll": true
     }

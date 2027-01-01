@@ -62,13 +62,13 @@ export function generateX25519KeyPair(): X25519KeyPair {
 /** 由本机私钥与对端公钥协商共享密钥，HKDF 派生 32B 同步密钥。 */
 export function deriveSyncKey(privateKeyB64: string, peerPublicKeyB64: string, uid: string): string {
   const shared = x25519.getSharedSecret(base64ToBytes(privateKeyB64), base64ToBytes(peerPublicKeyB64));
-  const ikm = hkdf(sha256, shared, utf8ToBytes('paybuddy-e2ee-sync-v1'), utf8ToBytes(uid), 32);
+  const ikm = hkdf(sha256, shared, utf8ToBytes('tuoda-e2ee-sync-v1'), utf8ToBytes(uid), 32);
   return bytesToBase64(ikm);
 }
 
 /** 由用户恢复密钥派生跨设备主密钥（HKDF-SHA256）。 */
 export function deriveKeyFromRecovery(recoveryKeyB64: string, uid: string): string {
-  const ikm = hkdf(sha256, base64ToBytes(recoveryKeyB64), utf8ToBytes('paybuddy-recovery-v1'), utf8ToBytes(uid), 32);
+  const ikm = hkdf(sha256, base64ToBytes(recoveryKeyB64), utf8ToBytes('tuoda-recovery-v1'), utf8ToBytes(uid), 32);
   return bytesToBase64(ikm);
 }
 
@@ -81,7 +81,7 @@ export function wrapRecoveryKey(recoveryKeyB64: string, serverPublicKeyB64: stri
   const ephem = generateX25519KeyPair();
   const key = deriveSyncKey(ephem.privateKey, serverPublicKeyB64, 'recovery-escrow');
   const nonce = randomBytes(12);
-  const ct = gcm(base64ToBytes(key), nonce, utf8ToBytes('paybuddy-recovery-escrow')).encrypt(utf8ToBytes(recoveryKeyB64));
+  const ct = gcm(base64ToBytes(key), nonce, utf8ToBytes('tuoda-recovery-escrow')).encrypt(utf8ToBytes(recoveryKeyB64));
   return {
     ciphertext: bytesToBase64(concat(base64ToBytes(ephem.publicKey), ct)),
     nonce: bytesToBase64(nonce)

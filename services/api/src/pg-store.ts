@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { DEFAULT_RULESET, type AggEventCandidate, type BaselineRawEvent, type BaselineSnapshotRecord } from '@paybuddy/core';
+import { DEFAULT_RULESET, type AggEventCandidate, type BaselineRawEvent, type BaselineSnapshotRecord } from '@tuoda/core';
 import type { Platform } from './auth.js';
 import type { SaltMeta } from './salt.js';
 import type { ConsentState, Flags, Store } from './store.js';
@@ -12,8 +12,13 @@ const { Pool } = pg;
 export class PgStore implements Store {
   private readonly pool: pg.Pool;
 
-  constructor(databaseUrl: string) {
+  private readonly policyVersion: string;
+  private readonly subjectType: 'personal' | 'enterprise';
+
+  constructor(databaseUrl: string, policyVersion = 'v1-personal', subjectType: 'personal' | 'enterprise' = 'personal') {
     this.pool = new Pool({ connectionString: databaseUrl, max: 10, idleTimeoutMillis: 30000 });
+    this.policyVersion = policyVersion;
+    this.subjectType = subjectType;
   }
 
   private async tx<T>(role: Role, uid: string | null, fn: (c: pg.PoolClient) => Promise<T>): Promise<T> {
@@ -21,7 +26,7 @@ export class PgStore implements Store {
     try {
       await client.query('BEGIN');
       await client.query(`SET LOCAL ROLE ${role}`);
-      if (uid) await client.query(`SET LOCAL app.uid = $1`, [uid]);
+      if (uid) await client.query(`SELECT set_config('app.uid', $1, true)`, [uid]);
       const result = await fn(client);
       await client.query('COMMIT');
       return result;
@@ -38,9 +43,10 @@ export class PgStore implements Store {
     return { db: r.rows[0]?.ok === 1 };
   }
 
-  async resolveIdentity(platform: Platform, externalSubject: string): Promise<string> {
+  async resolveIdentity(platform: Platform, externalSubject: string, appId = ''): Promise<string> {
     return this.tx('app_api', null, async (c) => {
-      const r = await c.query('SELECT pb_resolve_uid($1, $2) AS uid', [platform, externalSubject]);
+      const r = await c.query('SELECT pb_resolve_uid($1, $2, $3, $4, $5) AS uid',
+        [platform, externalSubject, appId, this.policyVersion, this.subjectType]);
       return String(r.rows[0]!.uid);
     });
   }
@@ -54,22 +60,32 @@ export class PgStore implements Store {
 
   async getConsent(uid: string): Promise<ConsentState> {
     return this.tx('app_api', uid, async (c) => {
-      const r = await c.query('SELECT opted_in, cloud_sync FROM user_consent WHERE uid=$1', [uid]);
-      return { opted_in: Number(r.rows[0]?.opted_in ?? 0), cloud_sync: Number(r.rows[0]?.cloud_sync ?? 0) };
+      const r = await c.query('SELECT opted_in, cloud_sync, policy_version, subject_type FROM user_consent WHERE uid=$1', [uid]);
+      return {
+        opted_in: Number(r.rows[0]?.opted_in ?? 0),
+        cloud_sync: Number(r.rows[0]?.cloud_sync ?? 0),
+        policy_version: String(r.rows[0]?.policy_version ?? this.policyVersion),
+        subject_type: (r.rows[0]?.subject_type ?? this.subjectType) as 'personal' | 'enterprise'
+      };
     });
   }
 
   async patchConsent(uid: string, patch: Partial<ConsentState>): Promise<ConsentState> {
     return this.tx('app_api', uid, async (c) => {
-      const cur = await c.query('SELECT opted_in, cloud_sync FROM user_consent WHERE uid=$1', [uid]);
+      const cur = await c.query('SELECT opted_in, cloud_sync, policy_version, subject_type FROM user_consent WHERE uid=$1', [uid]);
       const opted = patch.opted_in ?? Number(cur.rows[0]?.opted_in ?? 0);
       const sync = patch.cloud_sync ?? Number(cur.rows[0]?.cloud_sync ?? 0);
+      const policyVersion = String(cur.rows[0]?.policy_version ?? this.policyVersion);
+      const subjectType = (cur.rows[0]?.subject_type ?? this.subjectType) as 'personal' | 'enterprise';
       await c.query(
-        `INSERT INTO user_consent(uid, opted_in, cloud_sync, updated_at) VALUES ($1,$2,$3,now()::text)
-         ON CONFLICT (uid) DO UPDATE SET opted_in=EXCLUDED.opted_in, cloud_sync=EXCLUDED.cloud_sync, updated_at=EXCLUDED.updated_at`,
-        [uid, opted, sync]
+        `INSERT INTO user_consent(uid, opted_in, cloud_sync, policy_version, subject_type, updated_at)
+         VALUES ($1,$2,$3,$4,$5,now()::text)
+         ON CONFLICT (uid) DO UPDATE SET opted_in=EXCLUDED.opted_in, cloud_sync=EXCLUDED.cloud_sync,
+           policy_version=user_consent.policy_version, subject_type=user_consent.subject_type,
+           updated_at=EXCLUDED.updated_at`,
+        [uid, opted, sync, policyVersion, subjectType]
       );
-      return { opted_in: opted, cloud_sync: sync };
+      return { opted_in: opted, cloud_sync: sync, policy_version: policyVersion, subject_type: subjectType };
     });
   }
 

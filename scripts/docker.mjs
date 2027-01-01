@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// PayBuddy 一键 Docker 启动与调试入口（跨平台，零外部依赖）。
+// Tuoda 一键 Docker 启动与调试入口（跨平台，零外部依赖）。
 // 用法：npm run docker:up | docker:debug | docker:down | docker:logs | docker:status | docker:migrate | docker:reset
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
@@ -10,7 +10,7 @@ const root = resolve(import.meta.dirname, '..');
 const deployDir = resolve(root, 'deploy');
 const envFile = resolve(deployDir, '.env');
 const exampleFile = resolve(deployDir, '.env.example');
-const debugMarker = resolve(deployDir, '.paybuddy-debug');
+const debugMarker = resolve(deployDir, '.tuoda-debug');
 const command = process.argv[2] ?? 'up';
 const extraArgs = process.argv.slice(3);
 
@@ -84,7 +84,7 @@ async function waitForHealth(port, attempts = 45) {
 
 function printGuide(env, debug) {
   const port = debug ? (env.DEBUG_HTTP_PORT || '18081') : (env.HTTP_PORT || '80');
-  console.log('\n=== PayBuddy 运行/调试入口 ===');
+  console.log('\n=== Tuoda 运行/调试入口 ===');
   console.log(`入口地址      : http://127.0.0.1:${port}`);
   console.log(`健康检查      : /healthz  /readyz  /metrics`);
   console.log(`API 契约      : docs/spec/openapi.yaml`);

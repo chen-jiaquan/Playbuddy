@@ -1,7 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
-import { DEFAULT_RULESET } from '@paybuddy/core';
+import { DEFAULT_RULESET } from '@tuoda/core';
 import { AuthService } from './auth.js';
 import type { AppConfig } from './config.js';
 import { registerHooks, type AppContext } from './context.js';
@@ -26,8 +26,8 @@ export interface BuildOptions {
 
 export function createContext(config: AppConfig, options: BuildOptions = {}): AppContext {
   const store = options.store ?? (config.storeDriver === 'memory'
-    ? new MemoryStore()
-    : new PgStore(config.databaseUrl));
+    ? new MemoryStore(config.consentPolicyVersion, config.subjectType)
+    : new PgStore(config.databaseUrl, config.consentPolicyVersion, config.subjectType));
   if (config.storeDriver === 'pg' && !config.kmsUrl && config.nodeEnv !== 'test') {
     throw new Error('KMS_URL_REQUIRED_FOR_PG: DevSaltProvider is restricted to STORE_DRIVER=memory');
   }

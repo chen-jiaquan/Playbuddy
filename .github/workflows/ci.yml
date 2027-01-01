@@ -1,4 +1,4 @@
-name: PayBuddy CI
+name: 妥搭 CI
 
 on:
   push:
@@ -45,7 +45,7 @@ jobs:
             cmd: |
               brew install xcodegen
               cd clients/native/ios && xcodegen generate
-              xcodebuild test -project PayBuddy.xcodeproj -scheme PayBuddyTests -destination 'platform=iOS Simulator,name=iPhone 16'
+              xcodebuild test -project Tuoda.xcodeproj -scheme TuodaTests -destination 'platform=iOS Simulator,name=iPhone 16'
           - os: macos-latest
             cmd: echo 'DevEco CLI golden vector test requires HarmonyOS NEXT SDK; run on configured DevEco runner'
     runs-on: ${{ matrix.os }}

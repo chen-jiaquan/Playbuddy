@@ -21,4 +21,4 @@ build/
 *.log
 
 # 本地调试标记文件
-deploy/.paybuddy-debug
+deploy/.tuoda-debug

@@ -1,4 +1,4 @@
-name: paybuddy
+name: tuoda
 
 # 基础单机编排（开发 / 小规模生产）；通过 DATABASE_HOST / REDIS_HOST 覆盖即可平滑分离部署
 # 域一 local_* 仅存客户端，本编排中的 PostgreSQL 只初始化域二与域三表。
@@ -35,12 +35,14 @@ services:
     environment: &api_env
       NODE_ENV: production
       PORT: "8080"
-      DATABASE_URL: "postgres://${POSTGRES_USER:-paybuddy}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@${DATABASE_HOST:-postgres}:${DATABASE_PORT:-5432}/${POSTGRES_DB:-paybuddy}"
+      DATABASE_URL: "postgres://${POSTGRES_USER:-tuoda}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@${DATABASE_HOST:-postgres}:${DATABASE_PORT:-5432}/${POSTGRES_DB:-tuoda}"
       REDIS_URL: "redis://${REDIS_HOST:-redis}:${REDIS_PORT:-6379}"
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET is required}"
       KMS_URL: "${KMS_URL:-}"
       KMS_TOKEN: "${KMS_TOKEN:-}"
       PARSE_TTL_SECONDS: "60"
+      SUBJECT_TYPE: "${SUBJECT_TYPE:-personal}"
+      CONSENT_POLICY_VERSION: "${CONSENT_POLICY_VERSION:-v1-personal}"
       OCR_PROVIDER: "${OCR_PROVIDER:-self_hosted}"
       OCR_SELF_HOSTED_URL: "${OCR_SELF_HOSTED_URL:-http://ocr:8080}"
       OCR_THIRD_PARTY_ENDPOINT: "${OCR_THIRD_PARTY_ENDPOINT:-}"
@@ -161,9 +163,9 @@ services:
     image: "${POSTGRES_IMAGE:-postgres:16-alpine}"
     restart: unless-stopped
     environment:
-      POSTGRES_USER: "${POSTGRES_USER:-paybuddy}"
+      POSTGRES_USER: "${POSTGRES_USER:-tuoda}"
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}"
-      POSTGRES_DB: "${POSTGRES_DB:-paybuddy}"
+      POSTGRES_DB: "${POSTGRES_DB:-tuoda}"
     volumes:
       - pg_data:/var/lib/postgresql/data
       - ./db/001_server_schema.sql:/docker-entrypoint-initdb.d/001_server_schema.sql:ro

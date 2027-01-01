@@ -12,7 +12,7 @@ export function redact(text: string): string {
 }
 
 export function logInfo(event: string, fields: Record<string, unknown> = {}): void {
-  if (process.env.PAYBUDDY_QUIET_LOGS === '1') return;
+  if (process.env.TUODA_QUIET_LOGS === '1') return;
   const safe: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(fields)) {
     if (typeof v === 'string') safe[k] = redact(v);

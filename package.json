@@ -1,8 +1,8 @@
 {
-  "name": "paybuddy",
+  "name": "tuoda",
   "version": "1.0.0",
   "private": true,
-  "description": "PayBuddy「收款对话」：关系感知的决策层",
+  "description": "妥搭：关系感知的决策层",
   "engines": {
     "node": ">=22.0.0",
     "npm": ">=10.0.0"
@@ -13,7 +13,7 @@
     "clients/local-core"
   ],
   "scripts": {
-    "build": "node scripts/sync-ruleset.mjs && npm run build -w @paybuddy/core && npm run build -w @paybuddy/local-core && npm run build -w @paybuddy/api && npm run build:miniprogram",
+    "build": "node scripts/sync-ruleset.mjs && npm run build -w @tuoda/core && npm run build -w @tuoda/local-core && npm run build -w @tuoda/api && npm run build:miniprogram",
     "build:miniprogram": "node scripts/build-miniprogram.mjs",
     "test": "vitest run",
     "test:miniprogram": "vitest run tests/miniprogram",

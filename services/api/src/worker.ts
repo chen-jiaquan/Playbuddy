@@ -6,7 +6,7 @@ import { logInfo, logWarn } from './logger.js';
 const config = loadConfig();
 const ctx = createContext(config);
 const mode = (process.env.WORKER_MODE ?? 'baseline,rotation,cleanup').split(',').filter(Boolean);
-const lockKey = 'paybuddy:worker:leader';
+const lockKey = 'tuoda:worker:leader';
 const interval = Number(process.env.WORKER_INTERVAL_MS ?? 300000);
 const renewMs = Math.max(1000, Math.floor(config.workerLockTtl * 1000 / 3));
 

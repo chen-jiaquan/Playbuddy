@@ -16,40 +16,40 @@ if (golden.ruleset_version !== '1.0.0' || golden.cases.length !== 20) {
 
 // 1. ArkTS 内核实际执行 20 组向量与加密向量
 const bundled = await build({
-  entryPoints: [resolve(root, 'clients/native/harmonyos/entry/src/main/ets/core/PayBuddyCore.ets')],
+  entryPoints: [resolve(root, 'clients/native/harmonyos/entry/src/main/ets/core/TuodaCore.ets')],
   bundle: true, write: false, format: 'esm', platform: 'neutral',
   resolveExtensions: ['.ets', '.ts', '.js'],
   loader: { '.ets': 'ts' }
 });
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`;
-const { PayBuddyCore } = await import(moduleUrl);
+const { TuodaCore } = await import(moduleUrl);
 
 const check = (cond, msg) => { if (!cond) failures.push(msg); };
-check(PayBuddyCore.sha256Hex('abc') === golden.crypto.sha256_abc, 'ArkTS sha256 vector mismatch');
-const pseudo = PayBuddyCore.derivePseudonymId('monthly-salt-2026-12', 'uid-1');
+check(TuodaCore.sha256Hex('abc') === golden.crypto.sha256_abc, 'ArkTS sha256 vector mismatch');
+const pseudo = TuodaCore.derivePseudonymId('monthly-salt-2026-12', 'uid-1');
 check(pseudo === golden.crypto.hmac_uid, 'ArkTS hmac vector mismatch');
-check(PayBuddyCore.deriveCaseFingerprint('monthly-salt-2026-12', pseudo, '2026-09', '2k-1w') === golden.crypto.case_fingerprint,
+check(TuodaCore.deriveCaseFingerprint('monthly-salt-2026-12', pseudo, '2026-09', '2k-1w') === golden.crypto.case_fingerprint,
   'ArkTS fingerprint vector mismatch');
 
 for (const c of golden.cases) {
   const id = `ArkTS ${c.id}`;
-  check(PayBuddyCore.amountToBucket(c.amount) === c.amount_bucket, `${id} amount_bucket`);
-  check(PayBuddyCore.overdueToBucket(c.overdue_days) === c.overdue_bucket, `${id} overdue_bucket`);
-  check(PayBuddyCore.inferBlocker(c.blocker_code) === c.inferred_blocker, `${id} inferred_blocker`);
-  check(PayBuddyCore.toneCapFor(c.relation_capital_tier) === c.tone_cap_for_tier, `${id} tone_cap_for_tier`);
-  const d = PayBuddyCore.decide(c.blocker_code, c.overdue_bucket, c.relation_capital_tier);
+  check(TuodaCore.amountToBucket(c.amount) === c.amount_bucket, `${id} amount_bucket`);
+  check(TuodaCore.overdueToBucket(c.overdue_days) === c.overdue_bucket, `${id} overdue_bucket`);
+  check(TuodaCore.inferBlocker(c.blocker_code) === c.inferred_blocker, `${id} inferred_blocker`);
+  check(TuodaCore.toneCapFor(c.relation_capital_tier) === c.tone_cap_for_tier, `${id} tone_cap_for_tier`);
+  const d = TuodaCore.decide(c.blocker_code, c.overdue_bucket, c.relation_capital_tier);
   check(d.recommend_timing === c.recommend_timing, `${id} recommend_timing`);
   check(d.tone_cap === c.tone_cap, `${id} tone_cap`);
   check(JSON.stringify(d.evidence) === JSON.stringify(c.evidence), `${id} evidence`);
   check(JSON.stringify(d.choices) === JSON.stringify(c.choices), `${id} choices`);
 }
-check(PayBuddyCore.checkRedline('林老师好，方便确认一下流程进度吗？'), 'ArkTS redline false positive');
-check(!PayBuddyCore.checkRedline('再不付就发律师函'), 'ArkTS redline false negative');
-check(!PayBuddyCore.validateProjectionPayload({ amount_bucket: '2k-1w', client: '林老师' }), 'ArkTS projection gate leaked');
+check(TuodaCore.checkRedline('林老师好，方便确认一下流程进度吗？'), 'ArkTS redline false positive');
+check(!TuodaCore.checkRedline('再不付就发律师函'), 'ArkTS redline false negative');
+check(!TuodaCore.validateProjectionPayload({ amount_bucket: '2k-1w', client: '林老师' }), 'ArkTS projection gate leaked');
 
 // 2. Kotlin / Swift 内核符号与规则包版本静态一致性
-const kt = read('clients/native/android/app/src/main/java/com/paybuddy/core/PayBuddyCore.kt');
-const swift = read('clients/native/ios/PayBuddy/Core/PayBuddyCore.swift');
+const kt = read('clients/native/android/app/src/main/java/com/tuoda/core/TuodaCore.kt');
+const swift = read('clients/native/ios/Tuoda/Core/TuodaCore.swift');
 for (const [name, src] of [['Kotlin', kt], ['Swift', swift]]) {
   for (const sym of ['sha256Hex', 'hmacSha256Hex', 'derivePseudonymId', 'deriveCaseFingerprint',
     'amountToBucket', 'overdueToBucket', 'inferBlocker', 'toneCapFor', 'pickTiming', 'decide',
@@ -68,12 +68,12 @@ check(manifest.includes('android:allowBackup="false"'), 'Android allowBackup mus
 const plist = read('clients/native/ios/Info.plist');
 check(!plist.includes('NSCameraUsageDescription'), 'iOS unused camera permission must not be declared');
 check(plist.includes('NSPhotoLibraryUsageDescription'), 'iOS photo library description missing');
-const privacy = read('clients/native/ios/PayBuddy/PrivacyInfo.xcprivacy');
+const privacy = read('clients/native/ios/Tuoda/PrivacyInfo.xcprivacy');
 check(privacy.includes('NSPrivacyTracking</key>') && privacy.includes('<false/>'), 'iOS PrivacyInfo tracking manifest missing');
 for (const f of [
   'clients/native/android/app/build.gradle.kts',
   'clients/native/android/settings.gradle.kts',
-  'clients/native/ios/PayBuddy.xcodeproj/project.yml',
+  'clients/native/ios/Tuoda.xcodeproj/project.yml',
   'clients/native/harmonyos/build-profile.json5',
   'clients/native/harmonyos/hvigorfile.ts',
   'clients/native/harmonyos/oh-package.json5',

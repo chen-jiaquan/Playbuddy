@@ -1,4 +1,4 @@
-name: paybuddy
+name: tuoda
 
 # 生产覆盖：TLS、资源限制、日志轮转与可观测性栈
 # 用法：docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
@@ -101,7 +101,7 @@ services:
     command: ["-config.file=/etc/loki/loki.yml"]
     volumes:
       - ./observability/loki.yml:/etc/loki/loki.yml:ro
-      - ./observability/loki-rules.yml:/etc/loki/rules/paybuddy-privacy.yml:ro
+      - ./observability/loki-rules.yml:/etc/loki/rules/tuoda-privacy.yml:ro
       - loki_data:/loki
     expose:
       - "3100"
@@ -133,7 +133,7 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
     volumes:
       - grafana_data:/var/lib/grafana
-      - ./observability/grafana-dashboard.json:/etc/grafana/provisioning/dashboards/paybuddy.json:ro
+      - ./observability/grafana-dashboard.json:/etc/grafana/provisioning/dashboards/tuoda.json:ro
     expose:
       - "3000"
     networks:

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import {
   DEFAULT_RULESET, RULES_VERSION, checkRedline, deriveCaseFingerprint,
   derivePseudonymId, validateProjectionPayload, type AggEventCandidate
-} from '@paybuddy/core';
+} from '@tuoda/core';
 import { parseTextFields } from './ocr.js';
 import { resolveExternalSubject, type Platform } from './auth.js';
 import { fail } from './errors.js';
@@ -71,7 +71,9 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     const parsed = silentSchema.safeParse(req.body);
     if (!parsed.success) return fail(400, 'VALIDATION_FAILED', 'invalid auth payload', parsed.error.flatten());
     const externalSubject = await resolveExternalSubject(parsed.data.platform as Platform, parsed.data.credential);
-    const uid = await ctx.store.resolveIdentity(parsed.data.platform as Platform, externalSubject);
+    const platform = parsed.data.platform as Platform;
+    const appId = platform === 'wechat' ? ctx.config.wechatAppId : '';
+    const uid = await ctx.store.resolveIdentity(platform, externalSubject, appId);
     const tokens = await ctx.auth.issueTokens(uid, parsed.data.platform as Platform);
     return { uid, access_token: tokens.access_token, refresh_token: tokens.refresh_token, expires_in: tokens.expires_in, capabilities: [ctx.config.communityEnabled ? 'community' : 'core', ctx.config.projectionEnabled ? 'projection' : 'local_only'] };
   });
@@ -405,12 +407,12 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
 
 function prometheusMetricsText(ctx: AppContext): string {
   return [
-    '# TYPE paybuddy_requests_total counter',
-    `paybuddy_requests_total ${ctx.metrics.requests}`,
-    `paybuddy_parse_requests_total ${ctx.metrics.parse_requests}`,
-    `paybuddy_projection_accepted_total ${ctx.metrics.projection_accepted}`,
-    `paybuddy_projection_rejected_total ${ctx.metrics.projection_rejected}`,
-    `paybuddy_errors_5xx_total ${ctx.metrics.errors_5xx}`
+    '# TYPE tuoda_requests_total counter',
+    `tuoda_requests_total ${ctx.metrics.requests}`,
+    `tuoda_parse_requests_total ${ctx.metrics.parse_requests}`,
+    `tuoda_projection_accepted_total ${ctx.metrics.projection_accepted}`,
+    `tuoda_projection_rejected_total ${ctx.metrics.projection_rejected}`,
+    `tuoda_errors_5xx_total ${ctx.metrics.errors_5xx}`
   ].join('\n') + '\n';
 }
 

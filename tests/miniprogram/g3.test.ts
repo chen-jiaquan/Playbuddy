@@ -4,7 +4,7 @@ import { createApp, createContext } from '../../services/api/src/app.js';
 import { loadConfig } from '../../services/api/src/config.js';
 import { buildAggCandidate } from '../../packages/core/src/index.js';
 
-const core = require('../../docs/miniprogram/utils/paybuddy-core.js');
+const core = require('../../clients/miniprogram/utils/tuoda-core.js');
 
 function isoDaysAgo(days: number): string {
   const d = new Date();
@@ -81,7 +81,7 @@ describe('P5 G3 匿名基准与规模化', () => {
       args.success({ statusCode: res.statusCode, data, header: res.headers });
     };
     await h.bootApp();
-    const pb = h.app.paybuddy;
+    const pb = h.app.tuoda;
     // 模拟从 G1 保守先验启动：清空已缓存的匿名批次
     await pb.purgeAll();
     pb.acceptPrivacy();

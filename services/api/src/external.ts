@@ -57,7 +57,7 @@ export function createPaymentTicketProvider(options: ExternalOptions = {}): Paym
       if (!configured) {
         return {
           ticket_id, expires_at, mode: 'dev_placeholder',
-          qr_payload: `dev://paybuddy/payment-ticket/${ticket_id}?amount=${encodeURIComponent(input.amount)}`
+          qr_payload: `dev://tuoda/payment-ticket/${ticket_id}?amount=${encodeURIComponent(input.amount)}`
         };
       }
       // 出站仅含金额、交付描述与可选别名；不含客户原文与生成文案

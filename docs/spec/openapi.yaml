@@ -1,15 +1,15 @@
 openapi: 3.1.0
 info:
-  title: PayBuddy「收款对话」API
+  title: 妥搭API
   version: 1.0.0
   description: >
     三域边界：服务端仅域二 agg_* 与域三 community_* + 运维表；local_* 永不上传。
     全系统不存在 auto_send / send_message / sync_chat_history / upload_local_case 端点。
     错误体统一 {code, message, details?}；写操作要求 Idempotency-Key。
 servers:
-  - url: https://api.paybuddy.example
+  - url: https://api.tuoda.example
     description: 用户端 HTTPS
-  - url: https://admin.paybuddy.internal
+  - url: https://admin.tuoda.internal
     description: 内网管理后台（仅 VPN/内网可达）
 tags:
   - name: system

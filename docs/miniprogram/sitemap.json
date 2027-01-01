@@ -1,4 +1,0 @@
-{
-  "desc": "收款对话原型",
-  "rules": [{ "action": "allow", "page": "*" }]
-}

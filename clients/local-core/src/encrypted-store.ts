@@ -1,5 +1,5 @@
 // 域一 local_* 本地加密存储：明文永不离开设备，密钥仅存平台安全区/授权种子。
-import { hmacSha256Hex } from '@paybuddy/core';
+import { hmacSha256Hex } from '@tuoda/core';
 
 export interface StorageAdapter {
   getItem(key: string): Promise<string | null>;
@@ -54,13 +54,13 @@ export class EncryptedStore {
     private readonly adapter: StorageAdapter,
     private readonly key: Uint8Array,
     private readonly cipher: CipherPort = new WebCryptoCipher(),
-    private readonly namespace = 'paybuddy.local.v1'
+    private readonly namespace = 'tuoda.local.v1'
   ) {
     if (key.length !== 32) throw new Error('ENCRYPTED_STORE_KEY_MUST_BE_32_BYTES');
   }
 
   static deriveKeyFromSeed(seed: string): Uint8Array {
-    const hex = hmacSha256Hex('paybuddy.local.key.derivation', seed);
+    const hex = hmacSha256Hex('tuoda.local.key.derivation', seed);
     return new Uint8Array(Buffer.from(hex, 'hex'));
   }
 

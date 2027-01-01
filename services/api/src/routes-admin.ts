@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { computeBaselineBatch, DEFAULT_RULESET } from '@paybuddy/core';
+import { computeBaselineBatch, DEFAULT_RULESET } from '@tuoda/core';
 import { ROLE_SCOPES, slaFor } from './admin-idp.js';
 import { fail } from './errors.js';
 import { reserveIdempotency, type AppContext } from './context.js';

@@ -1,5 +1,5 @@
 groups:
-  - name: paybuddy-privacy-redline
+  - name: tuoda-privacy-redline
     rules:
       - alert: SensitiveAmountInLogs
         expr: 'sum(count_over_time({job=~".+"} |~ "¥[0-9]|\\d+\\s*[元块万]" [5m])) > 0'

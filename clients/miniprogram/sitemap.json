@@ -1,0 +1,4 @@
+{
+  "desc": "妥搭原型",
+  "rules": [{ "action": "allow", "page": "*" }]
+}
