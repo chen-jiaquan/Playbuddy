@@ -100,7 +100,7 @@ function printGuide(env, debug) {
     console.log(`Node Inspector: 127.0.0.1:${env.DEBUG_INSPECT_PORT || '19229'}`);
     console.log(`PostgreSQL    : 127.0.0.1:${env.DEBUG_PG_PORT || '15433'}`);
     console.log(`Redis         : 127.0.0.1:${env.DEBUG_REDIS_PORT || '16380'}`);
-    console.log(`需要实机 OCR  : npm run docker:debug -- --profile ocr`);
+    console.log(`截图 OCR 调试 : 默认轻量 ocr-stub；真实识别设 DEBUG_OCR_URL=http://ocr:8080 并追加 --profile ocr`);
   }
 }
 

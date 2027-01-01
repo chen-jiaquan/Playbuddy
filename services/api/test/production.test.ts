@@ -111,8 +111,15 @@ describe('P2-03 KMS 月度盐参考服务与销毁审计', () => {
       stdio: 'ignore'
     });
     children.push(child);
-    await new Promise((r) => setTimeout(r, 350));
     const provider = new KmsSaltProvider(`http://127.0.0.1:${kmsPort}`, 'test-kms-token');
+    for (let i = 0; i < 30; i++) {
+      try {
+        await provider.listMeta();
+        break;
+      } catch {
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    }
     const meta = await provider.ensureSalt('2026-09');
     expect(meta.destroy_after).toBe(destroyAfter('2026-09'));
     expect(meta.destroy_after).toBe('2026-10-30');

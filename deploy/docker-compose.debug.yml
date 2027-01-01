@@ -18,6 +18,8 @@ services:
       ADMIN_DEV_ROLE: admin
       KMS_URL: "http://kms:9200"
       KMS_TOKEN: "${KMS_TOKEN:-dev-only-kms-token}"
+      # 默认使用轻量 OCR 桩打通调试链路；真实识别设 DEBUG_OCR_URL=http://ocr:8080 并追加 --profile ocr
+      OCR_SELF_HOSTED_URL: "${DEBUG_OCR_URL:-http://ocr-stub:8080}"
       # 留空时 /v1/auth/silent 走开发态 wx-dev 哈希登录，无需真实小程序凭据
       WECHAT_APPID: "${WECHAT_APPID:-}"
       WECHAT_SECRET: "${WECHAT_SECRET:-}"
@@ -29,6 +31,8 @@ services:
     depends_on:
       kms:
         condition: service_started
+      ocr-stub:
+        condition: service_healthy
     read_only: false
 
   worker:
@@ -68,7 +72,24 @@ services:
       timeout: 5s
       retries: 3
 
-  # 调试时默认不加载重型 PaddleOCR 镜像；需要实机 OCR 时追加 --profile ocr
+  # 调试默认轻量 OCR 桩（复用已构建的 api 镜像，零额外依赖）；
+  # 需要真实 PaddleOCR 识别时设 DEBUG_OCR_URL=http://ocr:8080 并追加 --profile ocr
+  ocr-stub:
+    image: tuoda-api:latest
+    restart: unless-stopped
+    command: ["node", "deploy/ocr/stub-server.mjs"]
+    volumes:
+      - ../deploy/ocr/stub-server.mjs:/app/deploy/ocr/stub-server.mjs:ro
+    expose:
+      - "8080"
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
   ocr:
     profiles: ["ocr"]
 

@@ -52,7 +52,7 @@ npm run docker:down        # 停止服务
 npm run docker:reset -- --yes  # 清空数据卷并重建（仅本地调试）
 ```
 
-`docker:debug` 会启用开发态 KMS 参考服务、`COMMUNITY_ENABLED=true`、`PROJECTION_ENABLED=true`、`ADMIN_ENABLED=true`，默认入口 `http://127.0.0.1:18081`、Inspector `19229`、PostgreSQL `15433`、Redis `16380`；需要实机 OCR 时追加 `npm run docker:debug -- --profile ocr`。若无法直连 Docker Hub，在 `deploy/.env` 覆盖 `BASE_IMAGE` / `EDGE_IMAGE` / `POSTGRES_IMAGE` / `REDIS_IMAGE` 为可达镜像源（如 `docker.m.daocloud.io/library/...`）。
+`docker:debug` 会启用开发态 KMS 参考服务、`COMMUNITY_ENABLED=true`、`PROJECTION_ENABLED=true`、`ADMIN_ENABLED=true` 与轻量 OCR 调试桩（`ocr-stub`，仅返回固定样例文本行以打通截图解析链路），默认入口 `http://127.0.0.1:18081`、Inspector `19229`、PostgreSQL `15433`、Redis `16380`；需要真实 PaddleOCR 识别时设 `DEBUG_OCR_URL=http://ocr:8080` 并追加 `npm run docker:debug -- --profile ocr`。若无法直连 Docker Hub，在 `deploy/.env` 覆盖 `BASE_IMAGE` / `EDGE_IMAGE` / `POSTGRES_IMAGE` / `REDIS_IMAGE` / `OCR_PYTHON_IMAGE` 为可达镜像源（如 `docker.m.daocloud.io/library/...`）。
 
 **无 Docker 调试**：本机未启动 Docker daemon 时可直接跑内存驱动 API：
 
