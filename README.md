@@ -46,7 +46,7 @@ npm run bench:api            # 本地 API 容量基线压测
 
 ```bash
 npm run docker:up          # 一键启动：edge/api/worker/postgres/redis/ocr + 自动迁移
-npm run docker:debug       # 一键调试：G2/G3 全开 + Node Inspector 9229 + PG 5433 / Redis 6380 宿主端口
+npm run docker:debug       # 一键调试：G2/G3 全开 + Node Inspector 19229 + PG 15433 / Redis 16380 宿主端口
 npm run docker:logs -- api # 跟踪指定服务日志（api/worker/edge/postgres/redis/ocr/kms）
 npm run docker:status      # 查看容器状态
 npm run docker:migrate     # 手动重放数据库迁移（幂等）
