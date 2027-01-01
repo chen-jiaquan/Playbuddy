@@ -1,0 +1,77 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "▶ PayBuddy: Docker 一键调试（F5）",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "docker:debug"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "presentation": { "group": "1_docker", "order": 1 },
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "▶ PayBuddy: Docker 一键启动（生产态）",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "docker:up"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "presentation": { "group": "1_docker", "order": 2 },
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "🐞 PayBuddy: 附加到 API 容器 Inspector",
+      "type": "node",
+      "request": "attach",
+      "address": "127.0.0.1",
+      "port": 19229,
+      "localRoot": "${workspaceFolder}/services/api",
+      "remoteRoot": "/app",
+      "restart": true,
+      "sourceMaps": true,
+      "presentation": { "group": "2_debug", "order": 1 },
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "▶ PayBuddy: 本地内存 API（无 Docker）",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/dev.mjs",
+      "args": ["api"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "env": {
+        "STORE_DRIVER": "memory",
+        "NODE_ENV": "development",
+        "PORT": "8080"
+      },
+      "presentation": { "group": "3_local", "order": 1 },
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "▶ PayBuddy: 本地 Worker（无 Docker）",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/scripts/dev.mjs",
+      "args": ["worker"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "presentation": { "group": "3_local", "order": 2 },
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "compounds": [
+    {
+      "name": "▶ PayBuddy: Docker 启动并附加调试器",
+      "configurations": [
+        "▶ PayBuddy: Docker 一键调试（F5）",
+        "🐞 PayBuddy: 附加到 API 容器 Inspector"
+      ],
+      "stopAll": true
+    }
+  ]
+}

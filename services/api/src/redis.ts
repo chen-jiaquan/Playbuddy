@@ -110,7 +110,13 @@ export class IoredisRuntime implements RedisRuntime {
   private readonly client: Redis;
 
   constructor(url: string) {
-    this.client = new Redis(url, { lazyConnect: true, maxRetriesPerRequest: 1, enableOfflineQueue: false });
+    this.client = new Redis(url, {
+      lazyConnect: true,
+      maxRetriesPerRequest: 2,
+      enableOfflineQueue: true,
+      connectTimeout: 5000,
+      retryStrategy: (times) => Math.min(times * 200, 2000)
+    });
   }
 
   async ping(): Promise<string> { return this.client.ping(); }

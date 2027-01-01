@@ -4,7 +4,7 @@ name: paybuddy
 # 域一 local_* 仅存客户端，本编排中的 PostgreSQL 只初始化域二与域三表。
 services:
   edge:
-    image: nginx:1.27-alpine
+    image: "${EDGE_IMAGE:-nginx:1.27-alpine}"
     restart: unless-stopped
     depends_on:
       api:
@@ -158,7 +158,7 @@ services:
       - internal
 
   postgres:
-    image: postgres:16-alpine
+    image: "${POSTGRES_IMAGE:-postgres:16-alpine}"
     restart: unless-stopped
     environment:
       POSTGRES_USER: "${POSTGRES_USER:-paybuddy}"
@@ -177,7 +177,7 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    image: "${REDIS_IMAGE:-redis:7-alpine}"
     restart: unless-stopped
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     volumes:

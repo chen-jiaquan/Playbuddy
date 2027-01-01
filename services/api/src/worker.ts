@@ -48,4 +48,13 @@ async function shutdown(): Promise<void> {
 process.on('SIGTERM', () => void shutdown());
 process.on('SIGINT', () => void shutdown());
 
-await runOnce();
+// 启动时等待 Redis / PostgreSQL 就绪，避免容器编排并发启动导致进程崩溃
+for (let attempt = 0; attempt < 30; attempt++) {
+  try {
+    await runOnce();
+    break;
+  } catch (err) {
+    logWarn('worker.startup_retry', { attempt: attempt + 1, message: String(err) });
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+}

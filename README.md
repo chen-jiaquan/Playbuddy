@@ -40,6 +40,8 @@ npm run bench:api            # 本地 API 容量基线压测
 
 ## 一键 Docker 启动与调试
 
+**IDE 运行和调试一键按钮**：打开左侧「运行和调试」面板（Ctrl+Shift+D），下拉框选择 `▶ PayBuddy: Docker 一键调试（F5）`，点击绿色 ▶ 或按 `F5` 即完成构建、迁移、启动与健康检查；随后选择 `🐞 PayBuddy: 附加到 API 容器 Inspector` 可断点调试容器内 API（`127.0.0.1:19229`）。也可选择 `▶ PayBuddy: Docker 一键启动（生产态）`、`▶ PayBuddy: 本地内存 API（无 Docker）` 或 `▶ PayBuddy: Docker 启动并附加调试器`。对应任务定义在 `.vscode/launch.json` 与 `.vscode/tasks.json`（`Ctrl+Shift+P` → `Tasks: Run Task` 可直接点选）。
+
 首次运行会自动从 `deploy/.env.example` 生成 `deploy/.env`（随机 `POSTGRES_PASSWORD` / `JWT_SECRET`，已被 `.gitignore` 忽略），并执行迁移与健康检查：
 
 ```bash
@@ -52,7 +54,7 @@ npm run docker:down        # 停止服务
 npm run docker:reset -- --yes  # 清空数据卷并重建（仅本地调试）
 ```
 
-`docker:debug` 会启用开发态 KMS 参考服务、`COMMUNITY_ENABLED=true`、`PROJECTION_ENABLED=true`、`ADMIN_ENABLED=true`，默认入口 `http://127.0.0.1:8081`；需要实机 OCR 时追加 `npm run docker:debug -- --profile ocr`。若无法拉取 `node:22-alpine`，在 `deploy/.env` 设置 `BASE_IMAGE` 为可达镜像（如 `docker.m.daocloud.io/library/node:24-alpine`）。
+`docker:debug` 会启用开发态 KMS 参考服务、`COMMUNITY_ENABLED=true`、`PROJECTION_ENABLED=true`、`ADMIN_ENABLED=true`，默认入口 `http://127.0.0.1:18081`、Inspector `19229`、PostgreSQL `15433`、Redis `16380`；需要实机 OCR 时追加 `npm run docker:debug -- --profile ocr`。若无法直连 Docker Hub，在 `deploy/.env` 覆盖 `BASE_IMAGE` / `EDGE_IMAGE` / `POSTGRES_IMAGE` / `REDIS_IMAGE` 为可达镜像源（如 `docker.m.daocloud.io/library/...`）。
 
 **无 Docker 调试**：本机未启动 Docker daemon 时可直接跑内存驱动 API：
 

@@ -83,7 +83,7 @@ async function waitForHealth(port, attempts = 45) {
 }
 
 function printGuide(env, debug) {
-  const port = debug ? (env.DEBUG_HTTP_PORT || '8081') : (env.HTTP_PORT || '80');
+  const port = debug ? (env.DEBUG_HTTP_PORT || '18081') : (env.HTTP_PORT || '80');
   console.log('\n=== PayBuddy 运行/调试入口 ===');
   console.log(`入口地址      : http://127.0.0.1:${port}`);
   console.log(`健康检查      : /healthz  /readyz  /metrics`);
@@ -93,9 +93,9 @@ function printGuide(env, debug) {
   console.log(`停止服务      : npm run docker:down`);
   if (debug) {
     console.log(`管理后台登录  : POST /admin/v1/auth/login  { sso_code, mfa_code }（开发态按角色名映射）`);
-    console.log(`Node Inspector: 127.0.0.1:${env.DEBUG_INSPECT_PORT || '9229'}`);
-    console.log(`PostgreSQL    : 127.0.0.1:${env.DEBUG_PG_PORT || '5433'}`);
-    console.log(`Redis         : 127.0.0.1:${env.DEBUG_REDIS_PORT || '6380'}`);
+    console.log(`Node Inspector: 127.0.0.1:${env.DEBUG_INSPECT_PORT || '19229'}`);
+    console.log(`PostgreSQL    : 127.0.0.1:${env.DEBUG_PG_PORT || '15433'}`);
+    console.log(`Redis         : 127.0.0.1:${env.DEBUG_REDIS_PORT || '16380'}`);
     console.log(`需要实机 OCR  : npm run docker:debug -- --profile ocr`);
   }
 }
@@ -110,8 +110,8 @@ async function main() {
     case 'debug': {
       writeFileSync(debugMarker, debug ? 'debug' : 'base', 'utf8');
       compose([...args, 'up', '-d', '--build', ...extraArgs]);
-      compose([...args, '--profile', 'migrate', 'run', '--rm', 'migrate']);
-      const ok = await waitForHealth(debug ? (env.DEBUG_HTTP_PORT || '8081') : (env.HTTP_PORT || '80'));
+      compose([...args, '--profile', 'migrate', 'run', '--rm', '--build', 'migrate']);
+      const ok = await waitForHealth(debug ? (env.DEBUG_HTTP_PORT || '18081') : (env.HTTP_PORT || '80'));
       printGuide(env, debug);
       if (!ok) process.exit(1);
       break;
@@ -132,7 +132,7 @@ async function main() {
       break;
     }
     case 'migrate': {
-      compose([...args, '--profile', 'migrate', 'run', '--rm', 'migrate', ...extraArgs]);
+      compose([...args, '--profile', 'migrate', 'run', '--rm', '--build', 'migrate', ...extraArgs]);
       break;
     }
     case 'reset': {
@@ -142,8 +142,8 @@ async function main() {
       }
       compose([...args, 'down', '-v']);
       compose([...args, 'up', '-d', '--build', ...extraArgs]);
-      compose([...args, '--profile', 'migrate', 'run', '--rm', 'migrate']);
-      const ok = await waitForHealth(debug ? (env.DEBUG_HTTP_PORT || '8081') : (env.HTTP_PORT || '80'));
+      compose([...args, '--profile', 'migrate', 'run', '--rm', '--build', 'migrate']);
+      const ok = await waitForHealth(debug ? (env.DEBUG_HTTP_PORT || '18081') : (env.HTTP_PORT || '80'));
       if (!ok) process.exit(1);
       console.log('RESET_OK');
       break;
