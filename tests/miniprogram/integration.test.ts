@@ -20,13 +20,20 @@ function makeApp(overrides: Record<string, string> = {}, context: Partial<AppCon
   return app;
 }
 
-function multipartImage(bytes: Uint8Array, boundary: string): Buffer {
-  const head = Buffer.from(
+function multipartImage(bytes: Uint8Array, boundary: string, formData: Record<string, string> = {}): Buffer {
+  const parts: Buffer[] = [];
+  for (const [name, value] of Object.entries(formData)) {
+    parts.push(Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`
+    ));
+  }
+  parts.push(Buffer.from(
     `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="chat.png"\r\n`
     + `Content-Type: image/png\r\n\r\n`
-  );
-  const tail = Buffer.from(`\r\n--${boundary}--\r\n`);
-  return Buffer.concat([head, Buffer.from(bytes), tail]);
+  ));
+  parts.push(Buffer.from(bytes));
+  parts.push(Buffer.from(`\r\n--${boundary}--\r\n`));
+  return Buffer.concat(parts);
 }
 
 afterEach(async () => {
@@ -70,7 +77,7 @@ describe('P1-09 小程序 ↔ 服务端端云联调（同源内存驱动）', ()
         method: 'POST',
         url: args.url.replace(h.baseUrl, ''),
         headers: { ...(args.header || {}), 'content-type': `multipart/form-data; boundary=${boundary}` },
-        payload: multipartImage(bytes, boundary)
+        payload: multipartImage(bytes, boundary, args.formData || {})
       });
       let data: unknown = res.body;
       try { data = JSON.parse(res.body); } catch { /* plain text */ }

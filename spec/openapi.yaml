@@ -27,6 +27,11 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
+    uploadTicket:
+      type: apiKey
+      in: query
+      name: upload_token
+      description: 短时上传票据；亦可通过 multipart 表单字段 upload_token 传递
   schemas:
     Error:
       type: object
@@ -133,11 +138,17 @@ paths:
                 opted_in: { type: integer, enum: [0, 1] }
                 cloud_sync: { type: integer, enum: [0, 1] }
       responses: { '200': { description: updated consent } }
-  /v1/parse/image:
+  /v1/parse/upload-ticket:
     post:
       tags: [user]
       security: [{ userBearer: [] }]
-      summary: 一次性截图解析（内存 TTL<=60s，不落盘）
+      summary: 签发图片上传专用短时票据（5 分钟，仅用于 wx.uploadFile 无法透传 Authorization 的场景）
+      responses: { '200': { description: upload_token + expires_in } }
+  /v1/parse/image:
+    post:
+      tags: [user]
+      security: [{ userBearer: [] }, { uploadTicket: [] }]
+      summary: 一次性截图解析（内存 TTL<=60s，不落盘；Bearer 或表单/query upload_token 鉴权）
       requestBody:
         required: true
         content:
@@ -146,7 +157,8 @@ paths:
               type: object
               properties:
                 images: { type: array, items: { type: string, format: binary } }
-      responses: { '200': { description: ParseResponse, content: { application/json: { schema: { $ref: '#/components/schemas/ParseResponse' } } } }, '413': { description: "image exceeds 5MB" } }
+                upload_token: { type: string, description: 可选；由 /v1/parse/upload-ticket 签发，与 Bearer 二选一 }
+      responses: { '200': { description: ParseResponse, content: { application/json: { schema: { $ref: '#/components/schemas/ParseResponse' } } } }, '401': { description: "bearer token or upload_token required" }, '413': { description: "image exceeds 5MB" } }
   /v1/parse/text:
     post:
       tags: [user]

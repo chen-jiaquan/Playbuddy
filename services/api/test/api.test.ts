@@ -147,6 +147,53 @@ describe('用户端 /v1 与三域边界', () => {
   });
 });
 
+describe('图片上传短时票据', () => {
+  it('upload_token 回退鉴权完成 multipart 解析，且与访问令牌不可混用', async () => {
+    const config = loadConfig({
+      NODE_ENV: 'test', STORE_DRIVER: 'memory',
+      JWT_SECRET: 'test-secret-at-least-32-bytes-long-0123456789',
+      ADMIN_IP_ALLOWLIST: '127.0.0.1'
+    });
+    const app = createApp(config, {
+      logger: false,
+      context: {
+        ocr: {
+          id: 'self_hosted',
+          recognize: async () => ({
+            fields: [{ key: 'client', label: '客户称呼', value: '林老师', confidence: 0.9 }],
+            provider: 'stub', ruleset_version: '1.0.0'
+          })
+        }
+      }
+    });
+    apps.push(app);
+    const token = await silentAuth(app);
+    const ticketRes = await app.inject({
+      method: 'POST', url: '/v1/parse/upload-ticket', headers: { authorization: `Bearer ${token}` }
+    });
+    expect(ticketRes.statusCode).toBe(200);
+    expect(ticketRes.json().expires_in).toBe(300);
+    const uploadToken = ticketRes.json().upload_token as string;
+    expect((await app.inject({ method: 'POST', url: '/v1/parse/upload-ticket' })).statusCode).toBe(401);
+
+    const boundary = 'tuoda-upload-ticket-boundary';
+    const multipart = (ticket?: string) => Buffer.concat([
+      ...(ticket ? [Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="upload_token"\r\n\r\n${ticket}\r\n`)] : []),
+      Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="chat.png"\r\nContent-Type: image/png\r\n\r\n`),
+      Buffer.from('fake-png-bytes'),
+      Buffer.from(`\r\n--${boundary}--\r\n`)
+    ]);
+    const headers = { 'content-type': `multipart/form-data; boundary=${boundary}` };
+    const ok = await app.inject({ method: 'POST', url: '/v1/parse/image', headers, payload: multipart(uploadToken) });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().source).toBe('image_ocr');
+    expect((await app.inject({ method: 'POST', url: '/v1/parse/image', headers, payload: multipart() })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'POST', url: '/v1/parse/image', headers, payload: multipart(token) })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'POST', url: '/v1/parse/upload-ticket', headers: { authorization: `Bearer ${uploadToken}` } })).statusCode).toBe(401);
+    expect((await app.inject({ method: 'GET', url: '/v1/consent', headers: { authorization: `Bearer ${uploadToken}` } })).statusCode).toBe(401);
+  });
+});
+
 describe('管理后台 /admin/v1', () => {
   it('G1 默认关闭；开启后 IP 白名单与审计生效', async () => {
     const off = makeApp();

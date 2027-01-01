@@ -4,6 +4,7 @@ import { fail } from './errors.js';
 
 export type Platform = 'wechat' | 'android' | 'ios' | 'harmonyos';
 export interface AccessClaims { uid: string; platform: Platform; typ: 'access'; jti: string }
+export interface UploadClaims { uid: string; typ: 'upload'; jti: string }
 export interface AdminClaims { reviewer_ref: string; role: string; scopes: string[]; mfa: true }
 
 export class AuthService {
@@ -45,6 +46,25 @@ export class AuthService {
       return { uid: payload.uid, platform: payload.platform as Platform, typ: 'access', jti: '' };
     } catch {
       return fail(401, 'UNAUTHORIZED', 'invalid or expired refresh token');
+    }
+  }
+
+  /** 图片上传专用短时票据：仅用于 wx.uploadFile 无法透传自定义 Authorization 头的场景 */
+  async issueUploadTicket(uid: string): Promise<{ upload_token: string; expires_in: number }> {
+    const upload_token = await new SignJWT({ uid, typ: 'upload' })
+      .setProtectedHeader({ alg: 'HS256' }).setIssuer('tuoda-user').setIssuedAt()
+      .setJti(randomUUID())
+      .setExpirationTime('5m').sign(this.userKey);
+    return { upload_token, expires_in: 300 };
+  }
+
+  async verifyUploadTicket(token: string): Promise<UploadClaims> {
+    try {
+      const { payload } = await jwtVerify(token, this.userKey, { issuer: 'tuoda-user', algorithms: ['HS256'] });
+      if (payload.typ !== 'upload' || typeof payload.uid !== 'string') throw new Error('bad claims');
+      return { uid: payload.uid, typ: 'upload', jti: String(payload.jti ?? '') };
+    } catch {
+      return fail(401, 'UNAUTHORIZED', 'invalid or expired upload ticket');
     }
   }
 

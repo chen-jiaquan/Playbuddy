@@ -9,7 +9,7 @@ const {
 const DEFAULT_BASE_URL = 'https://api.tuoda.example';
 const ALLOWED_PATHS = new Set([
   '/v1/auth/silent', '/v1/auth/refresh', '/v1/capabilities', '/v1/consent',
-  '/v1/parse/text', '/v1/parse/image', '/v1/ruleset', '/v1/baseline',
+  '/v1/parse/text', '/v1/parse/image', '/v1/parse/upload-ticket', '/v1/ruleset', '/v1/baseline',
   '/v1/payment-tickets', '/v1/account', '/v1/community/items',
   '/v1/community/submissions', '/v1/community/adoptions', '/v1/projections',
   '/v1/sync/blobs', '/v1/sync/devices', '/v1/sync/pairing-code',
@@ -247,21 +247,31 @@ function createTransport(wx, baseUrl, getToken) {
 
   function uploadImage(filePath) {
     guard('/v1/parse/image', undefined, 'POST');
-    const token = getToken ? getToken() : '';
-    return new Promise((resolve, reject) => {
-      wx.uploadFile({
-        url: `${baseUrl.replace(/\/$/, '')}/v1/parse/image`,
-        filePath,
-        name: 'file',
-        header: token ? { Authorization: `Bearer ${token}` } : {},
-        success: (res) => {
-          let body = res.data;
-          try { body = JSON.parse(res.data); } catch { /* keep raw */ }
-          resolve({ status: res.statusCode, data: body, headers: res.header || {} });
-        },
-        fail: reject
-      });
-    });
+    // wx.uploadFile 在开发者工具本地 HTTP 场景下自定义 Authorization 头可能不透传；
+    // 先用普通 wx.request 申领短时上传票据，再随 multipart 表单字段提交，避免票据进入 URL 日志。
+    return request({ method: 'POST', path: '/v1/parse/upload-ticket' })
+      .then((res) => {
+        const token = res.data && res.data.upload_token;
+        if (res.status !== 200 || !token) {
+          throw new Error((res.data && res.data.message) || 'UPLOAD_TICKET_FAILED');
+        }
+        return token;
+      })
+      .then((uploadToken) => new Promise((resolve, reject) => {
+        wx.uploadFile({
+          url: `${baseUrl.replace(/\/$/, '')}/v1/parse/image`,
+          filePath,
+          name: 'file',
+          formData: { upload_token: uploadToken },
+          header: {},
+          success: (res) => {
+            let body = res.data;
+            try { body = JSON.parse(res.data); } catch { /* keep raw */ }
+            resolve({ status: res.statusCode, data: body, headers: res.header || {} });
+          },
+          fail: reject
+        });
+      }));
   }
 
   return { request, uploadImage, guard, allowedPaths: ALLOWED_PATHS };

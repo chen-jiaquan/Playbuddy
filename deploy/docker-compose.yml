@@ -122,6 +122,8 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile.ocr
+      args:
+        PYTHON_IMAGE: "${OCR_PYTHON_IMAGE:-python:3.11-slim}"
     restart: unless-stopped
     environment:
       OCR_LANG: "${OCR_LANG:-ch}"

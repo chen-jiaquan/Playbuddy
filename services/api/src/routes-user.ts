@@ -31,6 +31,16 @@ async function requireCloudSync(req: FastifyRequest, ctx: AppContext): Promise<s
   return claims.uid;
 }
 
+/** 图片上传鉴权：优先 Bearer；wx.uploadFile 无法透传自定义 header 时回退短时 upload_token */
+async function requireImageParseUser(req: FastifyRequest, ctx: AppContext, formTicket = ''): Promise<{ uid: string }> {
+  const authHeader = req.headers.authorization;
+  if (authHeader?.startsWith('Bearer ')) return ctx.auth.verifyAccess(authHeader.slice(7));
+  const q = req.query as Record<string, string | undefined>;
+  const ticket = formTicket || q.upload_token;
+  if (ticket) return ctx.auth.verifyUploadTicket(ticket);
+  return fail(401, 'UNAUTHORIZED', 'bearer token or upload_token required');
+}
+
 const B64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 const BLOB_ID_RE = /^[A-Za-z0-9_.:-]{1,128}$/;
 const RECOVERY_ID_RE = /^[A-Za-z0-9_-]{43}$/; // base64url(SHA-256(256-bit recovery key))
@@ -119,21 +129,32 @@ export function registerUserRoutes(app: FastifyInstance, ctx: AppContext): void 
     return { source: 'text_paste', fields, ruleset_version: RULES_VERSION, ttl_seconds: Math.min(60, ctx.config.parseTtlSeconds) };
   });
 
-  app.post('/v1/parse/image', async (req) => {
+  app.post('/v1/parse/upload-ticket', async (req) => {
     const claims = await requireUser(req, ctx);
+    return ctx.auth.issueUploadTicket(claims.uid);
+  });
+
+  app.post('/v1/parse/image', async (req) => {
     ctx.metrics.parse_requests++;
     if (!req.isMultipart()) return fail(400, 'VALIDATION_FAILED', 'multipart/form-data required');
+    const q = req.query as Record<string, string | undefined>;
+    const fastAuth = req.headers.authorization?.startsWith('Bearer ') || Boolean(q.upload_token);
+    const preClaims = fastAuth ? await requireImageParseUser(req, ctx) : null;
     const parts = req.parts();
     const images: Uint8Array[] = [];
     let mimeType = 'image/jpeg';
+    let formTicket = '';
     for await (const part of parts) {
       if (part.type === 'file') {
         const buf = await part.toBuffer();
         if (buf.length > DEFAULT_RULESET.fields.max_image_bytes) return fail(413, 'VALIDATION_FAILED', 'image exceeds 5MB');
         images.push(new Uint8Array(buf));
         mimeType = part.mimetype || mimeType;
+      } else if (part.fieldname === 'upload_token' && typeof part.value === 'string') {
+        formTicket = part.value;
       }
     }
+    const claims = preClaims ?? await requireImageParseUser(req, ctx, formTicket);
     if (images.length === 0 || images.length > 6) return fail(400, 'VALIDATION_FAILED', '1..6 images required');
     const cacheKey = createHash('sha256').update(`${claims.uid}:${Buffer.concat(images.map((b) => Buffer.from(b))).subarray(0, 4096)}`).digest('hex');
     const cached = ctx.parseCache.get(cacheKey);
