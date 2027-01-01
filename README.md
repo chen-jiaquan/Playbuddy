@@ -61,7 +61,7 @@ npm run dev:api            # http://127.0.0.1:8080/healthz, /readyz, /metrics
 npm run dev:worker         # 独立 Worker 进程
 ```
 
-- 小程序调试：微信开发者工具导入 `clients/miniprogram/`；开发态自动连 `http://127.0.0.1:18081`，真机或改端口时在 Console 执行 `wx.setStorageSync('tuoda.dev.apiBaseUrl', 'http://<电脑IP>:18081')` 覆盖
+- 小程序调试：微信开发者工具导入 `clients/miniprogram/`；`project.config.json` 已关闭 `es6`/`enhance` 转译（内核包含 BigInt X25519，转译会把 `**` 降级为 `Math.pow` 导致加载失败，勿重新开启）；开发态自动连 `http://127.0.0.1:18081`，真机或改端口时在 Console 执行 `wx.setStorageSync('tuoda.dev.apiBaseUrl', 'http://<电脑IP>:18081')` 覆盖
 - 原型预览：`cd prototypes && python3 -m http.server 8000`，打开 `http://localhost:8000/index.html`
 - API 健康检查：`GET /healthz`、`GET /readyz`、`GET /metrics`
 - 接口契约：`spec/openapi.yaml`
