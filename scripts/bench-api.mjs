@@ -1,6 +1,6 @@
 // 本地容量基线压测：在内存驱动下测量 API 与解析 P95（不含网络与 OCR 推理开销）。
 // 生产 1W DAU 压测仍须在分离部署环境复测，见 docs/开发任务清单.md P2-09。
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 process.env.NODE_ENV = 'test';
@@ -53,6 +53,9 @@ const report = {
   results,
   verdict: results.every((r) => r.p95_ms < (r.label.includes('parse') ? 2000 : 200)) ? 'PASS' : 'FAIL'
 };
-writeFileSync(resolve(process.cwd(), 'docs/performance-baseline.json'), JSON.stringify(report, null, 2) + '\n');
+const reportDir = resolve(process.cwd(), 'reports');
+const reportFile = resolve(reportDir, 'performance-baseline.json');
+mkdirSync(reportDir, { recursive: true });
+writeFileSync(reportFile, JSON.stringify(report, null, 2) + '\n');
 console.log(JSON.stringify(report, null, 2));
 if (report.verdict !== 'PASS') process.exit(1);

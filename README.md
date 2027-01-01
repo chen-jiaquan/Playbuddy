@@ -9,6 +9,7 @@
 | 目录 | 内容 |
 | --- | --- |
 | `spec/` | **纳入版本管理的契约与规则资产**：`ruleset.json`、`openapi.yaml`、`field-mapping.json`、`schema.sql`（构建、CI 与数据库字典生成均依赖此目录） |
+| `reports/` | 性能容量基线数据（`npm run bench:api` 生成 `performance-baseline.json`） |
 | `docs/` | **仅存本地项目文档**（架构、隐私政策、开发任务清单、数据库字典、性能报告、页面契约等），不存可运行代码；已加入 `.gitignore`，不同步到 GitHub |
 | `prototypes/index.html` | Web 交互原型（8 步用户流程 + 独立 Web 管理后台示意） |
 | `clients/miniprogram/` | 微信小程序 G1 可上线完整工程（7 页面真实内核、加密四表、出站闸门；直接用微信开发者工具导入此目录） |
