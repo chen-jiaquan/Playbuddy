@@ -1272,8 +1272,12 @@ var EncryptedStore = class {
     this.key = key;
     this.cipher = cipher;
     this.namespace = namespace;
-    if (key.length !== 32)
+    if (this.resolveKey().length !== 32)
       throw new Error("ENCRYPTED_STORE_KEY_MUST_BE_32_BYTES");
+  }
+  /** 动态密钥可避免 uid 在登录完成后变化导致已缓存的 store 用旧密钥加解密 */
+  resolveKey() {
+    return typeof this.key === "function" ? this.key() : this.key;
   }
   static deriveKeyFromSeed(seed) {
     const hex = hmacSha256Hex("tuoda.local.key.derivation", seed);
@@ -1283,7 +1287,7 @@ var EncryptedStore = class {
     return `${this.namespace}:${table}:${id}`;
   }
   async put(table, id, record) {
-    const blob = await this.cipher.encrypt(JSON.stringify(record), this.key);
+    const blob = await this.cipher.encrypt(JSON.stringify(record), this.resolveKey());
     await this.adapter.setItem(this.storageKey(table, id), JSON.stringify(blob));
   }
   async get(table, id) {
@@ -1291,19 +1295,26 @@ var EncryptedStore = class {
     if (!raw)
       return null;
     const { iv, ciphertext } = JSON.parse(raw);
-    return JSON.parse(await this.cipher.decrypt(iv, ciphertext, this.key));
+    return JSON.parse(await this.cipher.decrypt(iv, ciphertext, this.resolveKey()));
   }
-  async list(table) {
+  async list(table, options = {}) {
     const prefix = `${this.namespace}:${table}:`;
     const out = [];
+    const key = this.resolveKey();
     for (const k of await this.adapter.keys()) {
       if (!k.startsWith(prefix))
         continue;
       const raw = await this.adapter.getItem(k);
       if (!raw)
         continue;
-      const { iv, ciphertext } = JSON.parse(raw);
-      out.push(JSON.parse(await this.cipher.decrypt(iv, ciphertext, this.key)));
+      try {
+        const { iv, ciphertext } = JSON.parse(raw);
+        out.push(JSON.parse(await this.cipher.decrypt(iv, ciphertext, key)));
+      } catch (err) {
+        if (!options.skipInvalid)
+          throw err;
+        console.warn("[tuoda] 跳过不可读本机密文", k, err instanceof Error ? err.message : String(err));
+      }
     }
     return out;
   }
